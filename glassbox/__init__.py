@@ -1,0 +1,45 @@
+"""
+Glassbox -- a transformer built from scratch in NumPy, with every gradient
+hand-written and verified, its internals made visible, and both a GPT-2-style
+and a modern Llama-style architecture you can toggle between.
+
+No PyTorch, no autograd. Forward AND backward for attention, LayerNorm/RMSNorm,
+GELU/SwiGLU, RoPE, softmax and cross-entropy are hand-written and gradient-
+checked. It trains on a CPU, generates with a KV-cache, and its attention can be
+visualized to show what each head learned.
+
+Quick start:
+
+    from glassbox import GPT, CharDataset, train, generate
+    ds = CharDataset(open("input.txt").read(), block_size=32)
+    # GPT-2 style:  arch="gpt2"  |  modern Llama style:  arch="llama"
+    model = GPT(vocab_size=ds.vocab_size, d_model=64, n_heads=4, n_layers=2,
+                block_size=32, arch="llama")
+    train(model, ds, steps=300)
+    print(generate(model, ds, "The ", 200))
+
+Prove the gradients are correct:  from glassbox import run_all_checks; run_all_checks()
+Explore in the browser:           python -m glassbox.web
+"""
+
+from .tensor_ops import Matmul, Bias, Softmax, LayerNorm, RMSNorm, GELU, CrossEntropy
+from .rope import RoPE
+from .attention import SelfAttentionHead, MultiHeadAttention, GroupedQueryAttention, causal_mask
+from .model import GPT, Block, FeedForward, SwiGLU
+from .optimizer import Adam
+from .data import CharDataset, train, generate, generate_cached
+from .gradcheck import run_all_checks, numerical_grad, rel_error
+from .interpret import attention_svg, summarize_head
+
+__version__ = "0.3.0"
+
+__all__ = [
+    "Matmul", "Bias", "Softmax", "LayerNorm", "RMSNorm", "GELU", "CrossEntropy",
+    "RoPE",
+    "SelfAttentionHead", "MultiHeadAttention", "GroupedQueryAttention", "causal_mask",
+    "GPT", "Block", "FeedForward", "SwiGLU",
+    "Adam",
+    "CharDataset", "train", "generate", "generate_cached",
+    "run_all_checks", "numerical_grad", "rel_error",
+    "attention_svg", "summarize_head",
+]
