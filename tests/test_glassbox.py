@@ -354,6 +354,290 @@ def test_swiglu_sigmoid_no_overflow():
     assert np.all(np.isfinite(out))
 
 
+# ---------------------------------------------------------------------------
+# Interpretability internals: summarize_head branches, glyphs, SVG structure
+# (interpret.py is the demo/web-facing surface -- these asserts are the
+#  high-value protection against a broken visualization shipping silently.)
+# ---------------------------------------------------------------------------
+
+def _raises(fn, exc=Exception):
+    """Runner-compatible replacement for pytest.raises: returns True iff fn()
+    raises an instance of `exc`. (No pytest dependency in the __main__ path.)"""
+    try:
+        fn()
+    except exc:
+        return True
+    except Exception:
+        return False
+    return False
+
+
+def test_summarize_head_itself_first_and_mixed_branches():
+    # ITSELF: a pure identity attention map -> every query looks at itself.
+    T = 6
+    itself = np.eye(T)
+    s = summarize_head(itself)
+    assert "ITSELF" in s, s
+    # the reported fraction must clear the 0.6 threshold the branch uses
+    assert "100%" in s
+
+    # FIRST: all attention concentrated on column 0. (T must be large enough
+    # that the i=1 row -- whose only options are {0,1} -- does not push the
+    # PREVIOUS branch over 0.6 first; T=6 gives frac_prev=0.2.)
+    first = np.zeros((T, T))
+    first[:, 0] = 1.0
+    assert "FIRST" in summarize_head(first)
+
+    # MIXED fallback: a diffuse causal matrix whose argmax offsets are spread
+    # across {0,1,2,3} so no single pattern (prev/self/first) exceeds 0.6.
+    # NOTE: a *uniform* causal matrix does NOT land here -- np.argmax breaks
+    # ties to index 0, so uniform rows read as FIRST. The spread must be real.
+    Tm = 7
+    mixed = np.zeros((Tm, Tm))
+    argmax_col = {1: 1, 2: 1, 3: 1, 4: 2, 5: 2, 6: 3}  # offsets 0,1,2,2,3,3
+    for i in range(Tm):
+        mixed[i, : i + 1] = 0.1                        # diffuse floor
+        if i in argmax_col:
+            mixed[i, argmax_col[i]] = 1.0              # a clear-but-varied peak
+        mixed[i] /= mixed[i].sum()
+    out = summarize_head(mixed)
+    assert "mixed attention" in out, out
+    assert "look-back" in out
+
+
+def test_summarize_head_too_short_guard():
+    # T < 2 cannot be characterized (there is no earlier token to look back to).
+    assert summarize_head(np.ones((1, 1))) == "too short to characterize"
+    assert summarize_head(np.zeros((0, 0))) == "too short to characterize"
+
+
+def test_short_whitespace_glyphs_render_in_svg():
+    # Whitespace tokens must render as visible glyphs, not blank cells:
+    #   space -> open-box, newline -> return-arrow, tab -> right-arrow.
+    from glassbox.interpret import _short
+    assert _short(" ") == "␣"
+    assert _short("\n") == "↵"
+    assert _short("\t") == "→"
+    assert _short("x") == "x"                     # ordinary chars pass through
+    # and they must actually reach the rendered SVG
+    svg = attention_svg(np.eye(3), [" ", "\n", "\t"], title="ws")
+    assert "␣" in svg and "↵" in svg and "→" in svg
+
+
+def test_heat_color_clamps_out_of_range_weights():
+    from glassbox.interpret import _heat_color
+    import re
+    # weights outside [0,1] must clamp to the gamut endpoints, not produce
+    # negative/overflowed rgb channels (which would be invalid SVG).
+    assert _heat_color(-0.5) == _heat_color(0.0)   # below-range clamps to low end
+    assert _heat_color(1.5) == _heat_color(1.0)    # above-range clamps to high end
+    for w in (-0.5, 0.0, 0.37, 1.0, 1.5):
+        m = re.fullmatch(r"rgb\((\d+),(\d+),(\d+)\)", _heat_color(w))
+        assert m is not None, _heat_color(w)
+        for chan in m.groups():
+            assert 0 <= int(chan) <= 255
+
+
+def test_attention_svg_cell_count_and_parses_as_xml():
+    import xml.dom.minidom as MD
+    rng = np.random.default_rng(0)
+    T = 5
+    att = np.tril(rng.random((T, T)))
+    att /= att.sum(-1, keepdims=True)
+    svg = attention_svg(att, list("hello"), title="grid")
+    MD.parseString(svg)                             # well-formed XML
+    # exactly one data cell (a <rect> carrying a <title>) per (query,key) pair
+    assert svg.count("<title>") == T * T
+    # T*T data cells + the 2 chrome rects (background fill + rounded border)
+    assert svg.count("<rect") == T * T + 2
+
+
+# ---------------------------------------------------------------------------
+# attention_maps aggregation (MHA + GQA), for the visualization pipeline
+# ---------------------------------------------------------------------------
+
+def test_gpt_attention_maps_aggregation():
+    V, B, T, n_heads, n_layers = 6, 2, 5, 4, 2
+    m = GPT(vocab_size=V, d_model=16, n_heads=n_heads, n_layers=n_layers,
+            block_size=8, seed=0)
+    idx = np.random.default_rng(0).integers(0, V, size=(B, T))
+    m.forward(idx)
+    maps = m.attention_maps()
+    assert len(maps) == n_layers
+    for layer in maps:
+        assert len(layer) == n_heads
+        for head in layer:
+            assert head.shape == (B, T, T)
+    # Block.attention_maps() must agree with the head-level maps it delegates to.
+    blk0 = m.blocks[0].attention_maps()
+    assert len(blk0) == n_heads
+    assert np.allclose(blk0[0], maps[0][0])
+
+
+def test_gqa_attention_maps_are_per_query_head_causal_normalized():
+    from glassbox.attention import GroupedQueryAttention
+    rng = np.random.default_rng(0)
+    B, T, C, n_heads, n_kv = 2, 5, 16, 4, 2
+    gqa = GroupedQueryAttention(C, n_heads=n_heads, n_kv_heads=n_kv, rng=rng)
+    x = np.random.default_rng(1).standard_normal((B, T, C)).astype(np.float32)
+    gqa.forward(x)
+    maps = gqa.attention_maps()
+    # one map PER QUERY HEAD (not per KV head), matching the MHA interface
+    assert len(maps) == n_heads
+    for head in maps:
+        assert head.shape == (B, T, T)
+        assert np.allclose(head.sum(-1), 1.0, atol=1e-5)   # rows are distributions
+        assert np.allclose(np.triu(head[0], 1), 0.0)       # causal (no future)
+
+
+# ---------------------------------------------------------------------------
+# Invalid configuration must fail loudly (try/except keeps the __main__ runner
+# happy -- no pytest.raises).
+# ---------------------------------------------------------------------------
+
+def test_invalid_config_raises():
+    from glassbox.model import _make_norm
+    from glassbox.attention import MultiHeadAttention, GroupedQueryAttention
+    from glassbox.rope import RoPE
+    rng = np.random.default_rng(0)
+
+    # unknown norm name -> ValueError, both via the factory and via GPT
+    assert _raises(lambda: _make_norm("bogus", 8), ValueError)
+    assert _raises(lambda: GPT(vocab_size=5, d_model=8, n_heads=2, n_layers=1,
+                               block_size=8, norm="bogus"), ValueError)
+    # d_model must divide evenly into heads
+    assert _raises(lambda: MultiHeadAttention(8, 3, rng), AssertionError)
+    # n_heads must be a multiple of n_kv_heads
+    assert _raises(lambda: GroupedQueryAttention(8, n_heads=4, n_kv_heads=3, rng=rng),
+                   AssertionError)
+    # RoPE rotates dims in pairs, so dim must be even
+    assert _raises(lambda: RoPE(7), AssertionError)
+
+
+# ---------------------------------------------------------------------------
+# Generation: determinism, temperature, edge-case prompts, past-window length
+# ---------------------------------------------------------------------------
+
+def _tiny_gen_setup():
+    ds = CharDataset("to be or not to be that is the question ", block_size=8)
+    m = GPT(vocab_size=ds.vocab_size, d_model=16, n_heads=2, n_layers=1,
+            block_size=8, seed=0)
+    return m, ds
+
+
+def test_generate_determinism_and_temperature():
+    m, ds = _tiny_gen_setup()
+    # same seed -> byte-identical output (default_rng is genuinely reproducible)
+    assert generate(m, ds, "to ", 40, seed=7) == generate(m, ds, "to ", 40, seed=7)
+    # different seeds -> different samples. Over 40 draws from a high-entropy
+    # untrained softmax, an identical sequence is astronomically unlikely.
+    assert generate(m, ds, "to ", 40, seed=1) != generate(m, ds, "to ", 40, seed=2)
+    # low (but non-zero) temperature stays finite and emits only valid chars.
+    # NOTE: temperature=0.1 is "effectively greedy" but NOT seed-independent --
+    # rng.choice still samples, so we assert reproducibility per-seed, not that
+    # low temp collapses to a single deterministic string across seeds.
+    low = generate(m, ds, "to ", 20, seed=3, temperature=0.1)
+    assert len(low) == len("to ") + 20
+    assert all(c in ds.stoi for c in low)
+    assert low == generate(m, ds, "to ", 20, seed=3, temperature=0.1)
+
+
+def test_generate_temperature_zero_is_a_footgun():
+    # PINNED BUG (do not fix in production per task): generate()/generate_cached()
+    # divide logits by `temperature` with NO guard. temperature=0.0 -> division
+    # by zero -> NaN probabilities -> rng.choice rejects them with ValueError.
+    # web.py sidesteps this by clamping temp to [0.1, 2.0] (web.py:399), but the
+    # library functions themselves are unguarded. This test documents & locks in
+    # the current (crashing) behavior so a future "fix" is a conscious change.
+    from glassbox.data import generate_cached
+    m, ds = _tiny_gen_setup()
+    with np.errstate(all="ignore"):   # silence the div-by-zero RuntimeWarning
+        assert _raises(lambda: generate(m, ds, "to ", 3, seed=0, temperature=0.0),
+                       ValueError)
+        assert _raises(lambda: generate_cached(m, ds, "to ", 3, seed=0, temperature=0.0),
+                       ValueError)
+
+
+def test_generate_empty_and_single_token_prompts():
+    from glassbox.data import generate_cached
+    m, ds = _tiny_gen_setup()
+
+    # EMPTY prompt: both paths raise (consistent "fail", though the exception
+    # TYPE differs). generate() hits last.max() on a zero-length logits row;
+    # generate_cached() never primes, leaving logits=None -> logits[0,-1] fails.
+    assert _raises(lambda: generate(m, ds, "", 3, seed=0))
+    assert _raises(lambda: generate_cached(m, ds, "", 3, seed=0))
+
+    # SINGLE-token prompt: both succeed, agree, and length-out correctly.
+    slow = generate(m, ds, "t", 4, seed=1)
+    fast = generate_cached(m, ds, "t", 4, seed=1)
+    assert len(slow) == 1 + 4
+    assert len(fast) == 1 + 4
+    assert slow == fast
+
+
+def test_slow_generate_past_context_window():
+    # Symmetric to test_long_generation_past_window_does_not_crash, but for the
+    # NON-cached path: generate() crops to the last block_size tokens each step,
+    # so it must run indefinitely past the window and still length-out exactly.
+    m, ds = _tiny_gen_setup()                     # block_size == 8
+    n_new = 50                                     # 50 >> 8
+    out = generate(m, ds, "to ", n_new, seed=1, temperature=0.9)
+    assert len(out) == len("to ") + n_new
+
+
+# ---------------------------------------------------------------------------
+# RoPE relative-position property and RMSNorm scaling property
+# ---------------------------------------------------------------------------
+
+def test_rope_dot_product_depends_only_on_relative_position():
+    from glassbox.rope import RoPE
+    rope = RoPE(8, max_seq=32)
+    # cast the rotation tables to float64: they are built/stored as float32, and
+    # the invariance only holds to ~1e-6 in double precision.
+    rope.cos = rope.cos.astype(np.float64)
+    rope.sin = rope.sin.astype(np.float64)
+    rng = np.random.default_rng(0)
+    q = rng.standard_normal(8)
+    k = rng.standard_normal(8)
+
+    def rotate(vec, pos):
+        # apply() rotates row t by angle t; tile the vector down the T axis and
+        # read row `pos` to get "vec rotated by absolute position pos".
+        tiled = np.tile(vec, (pos + 1, 1))
+        return rope.apply(tiled)[pos]
+
+    # two (m,n) pairs with the SAME difference must give the same dot product...
+    same_a = rotate(q, 2) @ rotate(k, 0)
+    same_b = rotate(q, 5) @ rotate(k, 3)
+    assert np.isclose(same_a, same_b, atol=1e-5)
+    # ...and a different difference must give a different dot product (the
+    # property is that it varies with (m-n), not that it is constant).
+    diff = rotate(q, 4) @ rotate(k, 1)
+    assert not np.isclose(same_a, diff, atol=1e-5)
+
+
+def test_rmsnorm_scale_property_and_no_recentering():
+    from glassbox.tensor_ops import RMSNorm, LayerNorm
+    rng = np.random.default_rng(0)
+    D = 16
+    x = rng.standard_normal((4, D)) * 3.0          # O(1)+ magnitude so ms >> eps
+
+    rms = RMSNorm(D)                               # default gamma == ones
+    y = rms.forward(x)
+    # with gamma=1 the RMS of the output along the last axis is ~1 by definition
+    out_rms = np.sqrt(np.mean(y * y, axis=-1))
+    assert np.allclose(out_rms, 1.0, atol=1e-3)
+
+    # UNLIKE LayerNorm, RMSNorm does NOT re-center: a constant-offset input keeps
+    # a non-zero mean (RMSNorm only re-scales). LayerNorm maps it to ~zero.
+    const = np.full((1, D), 2.0)
+    rms_mean = np.mean(RMSNorm(D).forward(const), axis=-1)
+    ln_mean = np.mean(LayerNorm(D).forward(const), axis=-1)
+    assert np.abs(rms_mean).min() > 0.5            # RMSNorm: clearly non-zero mean
+    assert np.allclose(ln_mean, 0.0, atol=1e-5)    # LayerNorm: centered to zero
+
+
 if __name__ == "__main__":
     fns = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     passed = 0
