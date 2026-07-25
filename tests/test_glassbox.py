@@ -542,31 +542,39 @@ def test_generate_determinism_and_temperature():
     assert low == generate(m, ds, "to ", 20, seed=3, temperature=0.1)
 
 
-def test_generate_temperature_zero_is_a_footgun():
-    # PINNED BUG (do not fix in production per task): generate()/generate_cached()
-    # divide logits by `temperature` with NO guard. temperature=0.0 -> division
-    # by zero -> NaN probabilities -> rng.choice rejects them with ValueError.
-    # web.py sidesteps this by clamping temp to [0.1, 2.0] (web.py:399), but the
-    # library functions themselves are unguarded. This test documents & locks in
-    # the current (crashing) behavior so a future "fix" is a conscious change.
+def test_generate_temperature_zero_is_greedy_and_deterministic():
+    # temperature=0 == GREEDY decoding: generate()/generate_cached() take the
+    # argmax deterministically instead of dividing by zero. Because greedy never
+    # touches the rng, the output is fully deterministic AND seed-independent,
+    # and must equal an independent argmax decode.
     from glassbox.data import generate_cached
     m, ds = _tiny_gen_setup()
-    with np.errstate(all="ignore"):   # silence the div-by-zero RuntimeWarning
-        assert _raises(lambda: generate(m, ds, "to ", 3, seed=0, temperature=0.0),
-                       ValueError)
-        assert _raises(lambda: generate_cached(m, ds, "to ", 3, seed=0, temperature=0.0),
-                       ValueError)
+
+    # two calls (same seed) agree, and the seed is irrelevant under greedy.
+    a = generate(m, ds, "to ", 5, seed=0, temperature=0.0)
+    assert a == generate(m, ds, "to ", 5, seed=0, temperature=0.0)
+    assert a == generate(m, ds, "to ", 5, seed=999, temperature=0.0)
+
+    # the cached path is greedy too and matches the slow path exactly.
+    assert generate_cached(m, ds, "to ", 5, seed=0, temperature=0.0) == a
+
+    # ...and it equals a hand-rolled argmax decode (proves it's genuine greedy).
+    idx = list(ds.encode("to "))
+    for _ in range(5):
+        context = np.array(idx[-m.block_size:], dtype=np.int64)[None]
+        logits, _ = m.forward(context)
+        idx.append(int(np.argmax(logits[0, -1])))
+    assert a == ds.decode(idx)
 
 
 def test_generate_empty_and_single_token_prompts():
     from glassbox.data import generate_cached
     m, ds = _tiny_gen_setup()
 
-    # EMPTY prompt: both paths raise (consistent "fail", though the exception
-    # TYPE differs). generate() hits last.max() on a zero-length logits row;
-    # generate_cached() never primes, leaving logits=None -> logits[0,-1] fails.
-    assert _raises(lambda: generate(m, ds, "", 3, seed=0))
-    assert _raises(lambda: generate_cached(m, ds, "", 3, seed=0))
+    # EMPTY prompt: both paths raise the SAME clear error early -- a ValueError,
+    # not two different accidental exceptions from deep in the sampling loop.
+    assert _raises(lambda: generate(m, ds, "", 3, seed=0), ValueError)
+    assert _raises(lambda: generate_cached(m, ds, "", 3, seed=0), ValueError)
 
     # SINGLE-token prompt: both succeed, agree, and length-out correctly.
     slow = generate(m, ds, "t", 4, seed=1)

@@ -63,15 +63,22 @@ def generate(model, dataset, prompt, n_new, seed=0, temperature=1.0):
     """Autoregressively sample n_new characters continuing `prompt`."""
     rng = np.random.default_rng(seed)
     idx = list(dataset.encode(prompt))
+    if len(idx) == 0:
+        raise ValueError("prompt must be non-empty")
     for _ in range(n_new):
         # feed the last block_size tokens (the model's context window)
         context = np.array(idx[-model.block_size:], dtype=np.int64)[None]
         logits, _ = model.forward(context)
-        last = logits[0, -1] / temperature
-        # softmax -> sample
-        z = last - last.max()
-        p = np.exp(z); p /= p.sum()
-        nxt = int(rng.choice(len(p), p=p))
+        last = logits[0, -1]
+        if temperature <= 0:
+            # temperature 0 == greedy: deterministically take the argmax
+            nxt = int(np.argmax(last))
+        else:
+            # softmax -> sample
+            scaled = last / temperature
+            z = scaled - scaled.max()
+            p = np.exp(z); p /= p.sum()
+            nxt = int(rng.choice(len(p), p=p))
         idx.append(nxt)
     return dataset.decode(idx)
 
@@ -87,6 +94,8 @@ def generate_cached(model, dataset, prompt, n_new, seed=0, temperature=1.0):
     works."""
     rng = np.random.default_rng(seed)
     idx = list(dataset.encode(prompt))
+    if len(idx) == 0:
+        raise ValueError("prompt must be non-empty")
     model.reset_cache()
 
     # prime the cache with the prompt (positions 0..len(prompt)-1)
@@ -97,10 +106,15 @@ def generate_cached(model, dataset, prompt, n_new, seed=0, temperature=1.0):
     # now generate, continuing the position counter
     pos = len(idx) - 1
     for _ in range(n_new):
-        last = logits[0, -1] / temperature
-        z = last - last.max()
-        p = np.exp(z); p /= p.sum()
-        nxt = int(rng.choice(len(p), p=p))
+        last = logits[0, -1]
+        if temperature <= 0:
+            # temperature 0 == greedy: deterministically take the argmax
+            nxt = int(np.argmax(last))
+        else:
+            scaled = last / temperature
+            z = scaled - scaled.max()
+            p = np.exp(z); p /= p.sum()
+            nxt = int(rng.choice(len(p), p=p))
         idx.append(nxt)
         pos += 1
         logits = model.forward_cached(np.array([[nxt]], dtype=np.int64), pos)
