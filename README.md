@@ -1,5 +1,7 @@
 # Glassbox
 
+[![CI](https://github.com/devfrankduah/glassbox/actions/workflows/ci.yml/badge.svg)](https://github.com/devfrankduah/glassbox/actions/workflows/ci.yml)
+
 **A transformer built from scratch in NumPy — every gradient hand-written and
 verified, both GPT-2 and modern Llama-style architectures, and the internals
 made visible.**
