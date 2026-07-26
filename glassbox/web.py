@@ -57,82 +57,125 @@ PAGE = r"""<!DOCTYPE html>
 <title>Glassbox</title>
 <style>
   :root{
-    --bg:#0d0f13;--panel:#161a22;--panel2:#1d222c;--line:#2a2f3a;--text:#e6e9ef;
-    --muted:#98a0b0;--accent:#5e9bff;--accent2:#3ecf8e;--bad:#ff5c6c;
-    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-    --sans:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+    --bg:#ffffff; --sub:#f5f5f7; --inset:#fafafa;
+    --ink:#1d1d1f; --ink2:#48484a; --muted:#86868b;
+    --line:#d2d2d7; --line2:#e8e8ed;
+    --accent:#0e7c86; --accent-press:#0a5f67; --accent-tint:rgba(14,124,134,.10);
+    --good:#1a7f4b; --bad:#c0392b;
+    --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",Arial,sans-serif;
+    --maxw:1000px;
   }
   *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans)}
-  header{padding:18px 26px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-  .logo{font-family:var(--mono);font-weight:700;font-size:20px}
-  .logo .s{color:var(--accent)}
-  .tag{color:var(--muted);font-size:13px;flex-basis:100%}
-  main{max-width:1000px;margin:0 auto;padding:22px 26px 90px}
-  .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:18px}
-  h2{font-size:13px;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);margin:0 0 12px}
-  .row{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-end}
-  .fld{display:flex;flex-direction:column;gap:6px}
-  .fld label{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted)}
-  select,input[type=text],input[type=number]{font-family:var(--sans);font-size:14px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:9px 11px}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);
+       font-size:17px;line-height:1.5;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+
+  /* sticky, blurred nav */
+  .nav{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;
+       padding:13px clamp(18px,5vw,40px);
+       background:rgba(255,255,255,.72);backdrop-filter:saturate(180%) blur(20px);
+       -webkit-backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid var(--line2)}
+  .wordmark{display:flex;align-items:center;gap:9px;font-weight:600;font-size:19px;letter-spacing:-.012em}
+  .wordmark .mark{color:var(--accent);display:inline-flex;align-items:center}
+  .tagline{color:var(--muted);font-size:14px;margin-left:auto}
+
+  main{max-width:var(--maxw);margin:0 auto;padding:0 clamp(18px,5vw,40px) 120px}
+
+  /* hero: open with the thesis */
+  .hero{padding:clamp(52px,9vw,100px) 0 clamp(24px,4vw,40px);max-width:760px}
+  .eyebrow{font-size:14px;font-weight:600;color:var(--accent);margin:0 0 18px}
+  .hero h1{font-size:clamp(2.4rem,6vw,3.9rem);line-height:1.05;letter-spacing:-.025em;font-weight:600;margin:0 0 22px}
+  .lede{font-size:clamp(1.1rem,2.1vw,1.3rem);line-height:1.45;color:var(--ink2);margin:0;max-width:60ch;font-weight:400}
+
+  /* panels */
+  .panel{background:var(--sub);border-radius:20px;padding:clamp(20px,3vw,30px);margin-bottom:20px}
+  .phead{display:flex;align-items:center;gap:12px;margin:0 0 20px;flex-wrap:wrap}
+  .step{flex:none;width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;
+        background:var(--accent-tint);color:var(--accent);font-size:13px;font-weight:600;font-family:var(--mono)}
+  h2{font-size:19px;letter-spacing:-.014em;color:var(--ink);margin:0;font-weight:600}
+
+  .row{display:flex;gap:clamp(16px,3vw,26px);flex-wrap:wrap;align-items:flex-end}
+  .fld{display:flex;flex-direction:column;gap:8px;min-width:0}
+  .fld label{font-size:12px;color:var(--muted);font-weight:600}
+  select,input[type=text],input[type=number]{font-family:var(--sans);font-size:15px;border-radius:12px;
+    border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:10px 14px;transition:border-color .15s ease,box-shadow .15s ease}
+  select{padding-right:36px;cursor:pointer;appearance:none;-webkit-appearance:none;
+         background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8'><path d='M1 1.5l5 5 5-5' stroke='%2386868b' stroke-width='1.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+         background-repeat:no-repeat;background-position:right 13px center}
   input[type=text]{min-width:260px}
-  button{font-family:var(--sans);font-size:14px;border-radius:8px;border:none;font-weight:650;cursor:pointer;padding:10px 20px}
-  .primary{background:var(--accent);color:#04101f}
-  .go{background:var(--accent2);color:#04160e}
-  button:disabled{opacity:.5;cursor:default}
-  .status{color:var(--muted);font-size:13px;margin-top:10px;font-family:var(--mono);min-height:18px}
-  .loss{height:120px;display:flex;align-items:flex-end;gap:2px;margin-top:10px}
-  .loss .bar{flex:1;background:var(--accent);border-radius:2px 2px 0 0;min-height:1px;opacity:.85}
-  .out{font-family:var(--mono);font-size:14px;line-height:1.6;white-space:pre-wrap;word-break:break-word;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:14px;margin-top:10px}
+  select:hover,input:hover{border-color:var(--muted)}
+  input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-tint)}
+
+  button{font-family:var(--sans);font-size:16px;border:none;font-weight:500;cursor:pointer;
+    padding:12px 26px;border-radius:980px;transition:background .15s ease,transform .06s ease}
+  .primary,.go{background:var(--accent);color:#fff}
+  .primary:hover,.go:hover{background:var(--accent-press)}
+  button:active{transform:scale(.98)}
+  button:disabled{opacity:.4;cursor:default}
+
+  .status{color:var(--muted);font-size:14px;margin-top:16px;font-family:var(--mono);min-height:20px}
+
+  /* loss chart: bars rise as loss falls */
+  .loss{height:132px;display:flex;align-items:flex-end;gap:2px;margin-top:16px;
+        background:var(--inset);border:1px solid var(--line2);border-radius:14px;padding:0 14px 8px}
+  .loss .bar{flex:1;background:var(--accent);border-radius:3px 3px 0 0;min-height:1px}
+
+  .out{font-family:var(--mono);font-size:14px;line-height:1.6;white-space:pre-wrap;word-break:break-word;
+       background:var(--bg);border:1px solid var(--line2);border-radius:14px;padding:15px;margin-top:16px}
   .out .prompt{color:var(--accent)}
-  .muted{color:var(--muted);font-size:12px}
-  .spinner{display:inline-block;width:13px;height:13px;border:2px solid var(--muted);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-right:6px}
+  .muted{color:var(--muted);font-size:13px}
+
+  .spinner{display:inline-block;width:13px;height:13px;border:2px solid var(--line);border-top-color:var(--accent);
+    border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-right:6px}
   @keyframes spin{to{transform:rotate(360deg)}}
-  .heads{display:flex;flex-direction:column;gap:16px}
-  .headwrap{overflow-x:auto}
-  .headwrap .desc{font-family:var(--mono);font-size:12px;color:var(--muted);margin-bottom:6px}
+
+  .heads{display:flex;flex-direction:column;gap:16px;margin-top:16px}
+  .headwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .headwrap .desc{font-family:var(--mono);font-size:12px;color:var(--muted);margin-bottom:8px}
   svg{max-width:100%;height:auto}
-  .pill{display:inline-block;font-size:11px;font-family:var(--mono);padding:2px 8px;border-radius:12px;background:rgba(94,155,255,.15);color:var(--accent);margin-left:6px}
+  .pill{display:inline-block;font-size:12px;font-family:var(--mono);padding:3px 10px;border-radius:980px;
+    background:var(--accent-tint);color:var(--accent);margin-left:2px;vertical-align:middle}
+
+  .hint{color:var(--muted);font-size:13px;margin-top:12px;line-height:1.5;max-width:72ch}
+
+  footer{color:var(--muted);font-size:13px;margin-top:clamp(40px,7vw,64px);padding-top:26px;
+    border-top:1px solid var(--line2);line-height:1.65;max-width:74ch}
 
   /* ---- Responsive: tablet and below ---- */
   @media (max-width:720px){
-    header{padding:14px 16px}
-    main{padding:18px 16px 80px}
-    .row{gap:14px}
-    /* each control takes a full row so nothing is cramped */
+    .tagline{display:none}
     .fld{flex-basis:100%}
     .fld input[type=number]{width:100% !important}
     input[type=text]{min-width:0;width:100%}
     select{width:100%}
-    /* buttons go full-width with a taller tap target */
-    .row button{width:100%;padding:13px}
-    /* keep attention heatmaps legible: scroll horizontally instead of
-       shrinking the cells into an unreadable blur */
-    .headwrap{-webkit-overflow-scrolling:touch}
+    .row button{width:100%}
     .headwrap svg{max-width:none}
   }
 
   /* ---- Responsive: small phones ---- */
   @media (max-width:440px){
-    main{padding:14px 12px 72px}
-    .panel{padding:14px 13px}
-    .logo{font-size:18px}
-    .loss{height:90px}          /* shorter chart so it doesn't dominate */
     .out{font-size:13px;padding:12px}
   }
 
-  /* respect reduced-motion preference: drop the spinner animation */
-  @media (prefers-reduced-motion:reduce){ .spinner{animation:none} }
+  /* respect reduced-motion preference */
+  @media (prefers-reduced-motion:reduce){ .spinner{animation:none} button{transition:none} }
 </style>
 </head>
 <body>
-<header>
-  <span class="logo"><span class="s">&#9633;</span> glassbox</span>
-  <span class="tag">a transformer built from scratch in NumPy &#183; train, generate, and see inside</span>
-</header>
+<nav class="nav">
+  <span class="wordmark"><span class="mark"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="2.4" y="2.4" width="11.2" height="11.2" rx="2.6"/><rect x="5.6" y="5.6" width="4.8" height="4.8" rx="1.2" opacity=".55"/></svg></span> glassbox</span>
+  <span class="tagline">A transformer built from scratch in NumPy</span>
+</nav>
 <main>
+  <section class="hero">
+    <p class="eyebrow">Transformer internals, from scratch</p>
+    <h1>See inside a transformer.</h1>
+    <p class="lede">Glassbox is a working transformer whose forward and backward passes are hand-written in NumPy. Train a tiny model live, generate from it, then open up the attention it learned. Nothing is precomputed, and no GPU is needed.</p>
+  </section>
+
   <div class="panel">
-    <h2>1. Train a model</h2>
+    <div class="phead"><span class="step">1</span><h2>Train a model</h2></div>
     <div class="row">
       <div class="fld">
         <label>Architecture</label>
@@ -156,7 +199,7 @@ PAGE = r"""<!DOCTYPE html>
   </div>
 
   <div class="panel" id="genPanel" style="opacity:.5;pointer-events:none">
-    <h2>2. Generate <span id="genArch" class="pill" style="display:none"></span></h2>
+    <div class="phead"><span class="step">2</span><h2>Generate</h2><span id="genArch" class="pill" style="display:none"></span></div>
     <div class="row">
       <div class="fld" style="flex:1">
         <label>Prompt</label>
@@ -164,20 +207,20 @@ PAGE = r"""<!DOCTYPE html>
       </div>
       <div class="fld">
         <label>Temperature</label>
-        <input type="number" id="temp" value="0.8" step="0.1" min="0.1" max="2.0" style="width:90px">
+        <input type="number" id="temp" value="0.8" step="0.1" min="0.1" max="2.0" style="width:110px">
       </div>
       <div class="fld">
         <label>New chars</label>
-        <input type="number" id="nnew" value="120" step="10" min="10" max="400" style="width:90px">
+        <input type="number" id="nnew" value="120" step="10" min="10" max="400" style="width:110px">
       </div>
       <button class="go" id="genBtn" onclick="doGenerate()">Generate</button>
     </div>
     <div class="out" id="genOut"><span class="muted">Train a model first, then generate.</span></div>
-    <div class="muted" style="margin-top:8px">Uses the KV-cache for fast generation (produces the same text as the slow path).</div>
+    <div class="hint">Uses the KV-cache for fast generation. It produces the same text as the slow path.</div>
   </div>
 
   <div class="panel" id="attnPanel" style="opacity:.5;pointer-events:none">
-    <h2>3. See inside — attention</h2>
+    <div class="phead"><span class="step">3</span><h2>See inside: attention</h2></div>
     <div class="row">
       <div class="fld" style="flex:1">
         <label>Text to inspect</label>
@@ -185,14 +228,14 @@ PAGE = r"""<!DOCTYPE html>
       </div>
       <button class="primary" id="attnBtn" onclick="doAttention()">Visualize attention</button>
     </div>
-    <div class="muted" style="margin-top:8px">Rows = query position (the token looking), columns = key position (looked at), darker = more attention. Lower-triangular because attention is causal.</div>
+    <div class="hint">Rows are the query position (the token doing the looking), columns are the key position (the token looked at), darker means more attention. Every map is lower-triangular because attention is causal.</div>
     <div class="heads" id="heads"></div>
   </div>
 
-  <footer class="muted" style="margin-top:30px">
-    Everything here runs a transformer whose forward AND backward passes are
+  <footer>
+    Every result here runs a transformer whose forward and backward passes are
     hand-written in NumPy and gradient-checked. The Llama-style config adds
-    RoPE, RMSNorm, SwiGLU and weight tying. This dashboard trains a tiny model
+    RoPE, RMSNorm, SwiGLU, and weight tying. This dashboard trains a tiny model
     for exploration; it is not a competitive language model.
   </footer>
 </main>
@@ -223,7 +266,7 @@ function startTrain(){
   es.addEventListener('done', e => {
     es.close();
     const d = JSON.parse(e.data);
-    status.textContent = 'Trained ' + d.arch + ' model — loss ' + d.first.toFixed(2) + ' → ' + d.last.toFixed(3);
+    status.textContent = 'Trained ' + d.arch + ' model, loss ' + d.first.toFixed(2) + ' → ' + d.last.toFixed(3);
     trained = true;
     enable('genPanel'); enable('attnPanel');
     const pill = document.getElementById('genArch');
@@ -288,7 +331,7 @@ async function doAttention(){
     d.heads.forEach(h => {
       const wrap = document.createElement('div');
       wrap.className = 'headwrap';
-      wrap.innerHTML = '<div class="desc">layer ' + h.layer + ' · head ' + h.head + ' — ' + esc(h.desc) + '</div>' + h.svg;
+      wrap.innerHTML = '<div class="desc">layer ' + h.layer + ' · head ' + h.head + ': ' + esc(h.desc) + '</div>' + h.svg;
       heads.appendChild(wrap);
     });
   } catch(e){ heads.textContent = 'error: ' + e; }

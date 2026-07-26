@@ -27,10 +27,10 @@ def _heat_color(w):
     """Map an attention weight in [0,1] to a color. Higher = more saturated.
     Uses a dark-teal ramp that reads well on a light card."""
     w = float(max(0.0, min(1.0, w)))
-    # interpolate from near-white (low) to deep teal (high)
-    r = int(round(247 - w * (247 - 13)))
-    g = int(round(250 - w * (250 - 110)))
-    b = int(round(252 - w * (252 - 130)))
+    # interpolate from near-white (low) to the accent teal (#0e7c86) at high
+    r = int(round(247 - w * (247 - 14)))
+    g = int(round(250 - w * (250 - 124)))
+    b = int(round(252 - w * (252 - 134)))
     return f"rgb({r},{g},{b})"
 
 
@@ -58,23 +58,23 @@ def attention_svg(att_matrix, tokens, title=""):
     )
     parts.append(f'<rect width="{W}" height="{H}" rx="10" fill="#ffffff"/>')
     parts.append(f'<rect x="0.5" y="0.5" width="{W-1}" height="{H-1}" rx="10" '
-                 f'fill="none" stroke="#d9dee6"/>')
+                 f'fill="none" stroke="#e8e8ed"/>')
     if title:
         parts.append(f'<text x="12" y="20" font-size="13" font-weight="700" '
-                     f'fill="#1a2028">{_esc(title)}</text>')
+                     f'fill="#1d1d1f">{_esc(title)}</text>')
 
     # column (key) labels along the top
     for j, tok in enumerate(tokens):
         cx = margin_left + j * cell + cell / 2
         parts.append(f'<text x="{cx:.1f}" y="{margin_top-6}" font-size="10" '
-                     f'text-anchor="middle" fill="#6b7280">{_esc(tok)}</text>')
+                     f'text-anchor="middle" fill="#86868b">{_esc(tok)}</text>')
 
     # rows
     for i in range(T):
         ry = margin_top + i * cell
         # row (query) label on the left
         parts.append(f'<text x="{margin_left-8}" y="{ry+cell/2+3:.1f}" font-size="10" '
-                     f'text-anchor="end" fill="#6b7280">{_esc(tokens[i])}</text>')
+                     f'text-anchor="end" fill="#86868b">{_esc(tokens[i])}</text>')
         for j in range(T):
             w = att[i, j]
             rx = margin_left + j * cell
@@ -87,7 +87,7 @@ def attention_svg(att_matrix, tokens, title=""):
 
     # axis captions
     parts.append(f'<text x="{margin_left+grid/2:.0f}" y="{H-10}" font-size="10" '
-                 f'text-anchor="middle" fill="#9aa2b1">key position (attended to) &#8594;</text>')
+                 f'text-anchor="middle" fill="#86868b">key position (attended to) &#8594;</text>')
     parts.append('</svg>')
     return "".join(parts)
 
