@@ -7,8 +7,9 @@ The forward/backward code proves you can BUILD a transformer. This proves you
 can REASON about one. Attention weights are the model's most interpretable
 internal signal: for each token, the row of the attention matrix says "here is
 how much I looked at each earlier token when deciding my output." Visualizing
-that turns an abstract matrix into a plain-language insight: "this head in layer 0 mostly attends to the immediately
-preceding character -- it learned a 'previous token' pattern on its own."
+that turns an abstract matrix into a plain-language insight: "this head in
+layer 0 mostly attends to the immediately preceding character -- it learned
+a 'previous token' pattern on its own."
 
 We render each head's (T, T) attention matrix as an SVG heatmap: rows are query
 positions (the token doing the looking), columns are key positions (the tokens

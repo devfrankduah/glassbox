@@ -14,3 +14,10 @@ glassbox_out/
 .DS_Store
 .idea/
 .vscode/
+
+# model / data files
+*.gguf
+*.pt
+*.pth
+*.npz
+*.bin
