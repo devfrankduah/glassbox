@@ -1,5 +1,5 @@
 """
-demo.py -- the whole story in one run.
+demo.py: the whole story in one run.
 
     python -m glassbox.demo
 
@@ -28,13 +28,13 @@ SAMPLE_TEXT = (
 
 def main(out_dir="glassbox_out", steps=300):
     print("=" * 60)
-    print("STEP 1 — prove the gradients are correct")
+    print("STEP 1: prove the gradients are correct")
     print("=" * 60)
     assert run_all_checks(), "gradient check failed"
 
     print()
     print("=" * 60)
-    print("STEP 2 — train the from-scratch transformer")
+    print("STEP 2: train the from-scratch transformer")
     print("=" * 60)
     ds = CharDataset(SAMPLE_TEXT, block_size=32)
     print(f"vocab={ds.vocab_size} chars, dataset={len(ds.data)} chars")
@@ -51,7 +51,7 @@ def main(out_dir="glassbox_out", steps=300):
 
     print()
     print("=" * 60)
-    print("STEP 3 — what did the attention heads learn?")
+    print("STEP 3: what did the attention heads learn?")
     print("=" * 60)
     prompt = "to be or not to"
     model.forward(ds.encode(prompt)[None])
@@ -62,7 +62,7 @@ def main(out_dir="glassbox_out", steps=300):
             desc = summarize_head(head[0])
             print(f"  layer {li} head {hi}: {desc}")
             svg = attention_svg(head[0], list(prompt),
-                                title=f"layer {li} · head {hi} — {desc}")
+                                title=f"layer {li} · head {hi}: {desc}")
             path = os.path.join(out_dir, f"attention_L{li}_H{hi}.svg")
             with open(path, "w", encoding="utf-8") as fh:
                 fh.write(svg)
