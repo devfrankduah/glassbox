@@ -3,10 +3,10 @@ name = "glassbox"
 version = "0.3.0"
 description = "A transformer built from scratch in NumPy, with hand-written, gradient-checked backprop and visible internals."
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.11"
 # NumPy only, on purpose: the whole point is that the transformer math is
 # hand-written, not delegated to a deep-learning framework.
-dependencies = ["numpy>=1.21"]
+dependencies = ["numpy>=1.26"]
 
 [project.optional-dependencies]
 dev = ["pytest>=7.0"]

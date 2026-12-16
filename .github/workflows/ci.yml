@@ -2,11 +2,11 @@ name: glassbox-ci
 
 # Runs the test suite on every push to main and on every pull request, across
 # the full range of Python versions glassbox claims to support
-# (requires-python = ">=3.9"). glassbox depends on NumPy; numpy is left unpinned
-# so pip resolves a version appropriate to each Python in the matrix (the test
-# suite is verified green on numpy 2.x). The package itself is not installed:
-# the test files inject the repo root onto sys.path, so pytest resolves imports
-# without an editable install.
+# (requires-python = ">=3.11"). Each Python gets the newest NumPy pip resolves
+# for it, and one extra job pins the oldest NumPy pyproject.toml allows, so the
+# declared floor is tested rather than assumed. The package itself is not
+# installed: the test files inject the repo root onto sys.path, so pytest
+# resolves imports without an editable install.
 
 on:
   push:
@@ -22,7 +22,12 @@ jobs:
     strategy:
       fail-fast: false        # one Python version failing must not hide the others
       matrix:
-        python-version: ["3.9", "3.10", "3.11", "3.12"]
+        python-version: ["3.11", "3.12", "3.13", "3.14", "3.15"]
+        numpy: ["numpy"]
+        include:
+          # Keep in step with the numpy floor in pyproject.toml.
+          - python-version: "3.11"
+            numpy: "numpy==1.26.4"
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -31,7 +36,7 @@ jobs:
       - name: Install test deps
         run: |
           python -m pip install --upgrade pip
-          pip install pytest coverage numpy
+          pip install pytest coverage "${{ matrix.numpy }}"
       - name: Run tests (under coverage)
         run: coverage run --source=glassbox -m pytest tests/ -q
       - name: Coverage report (informational, non-blocking)
