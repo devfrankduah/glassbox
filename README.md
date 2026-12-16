@@ -1,163 +1,163 @@
 # Glassbox
 
 [![CI](https://github.com/devfrankduah/glassbox/actions/workflows/ci.yml/badge.svg)](https://github.com/devfrankduah/glassbox/actions/workflows/ci.yml)
+![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)
+![Dependencies: NumPy only](https://img.shields.io/badge/dependencies-numpy%20only-brightgreen)
+[![License: MIT](https://img.shields.io/badge/license-MIT-lightgrey)](LICENSE)
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/devfrankduah/glassbox/blob/main/notebooks/train_glassbox_colab.ipynb)
 
-**A transformer built from scratch in NumPy — every gradient hand-written and
-verified, both GPT-2 and modern Llama-style architectures, and the internals
-made visible.**
+A small transformer written from scratch in NumPy. Every backward pass is
+written by hand and checked against a numerical gradient. The same code builds
+a GPT-2 style model or a Llama style one, trains on a CPU, generates with a KV
+cache, and draws each attention head as a heatmap.
 
-No PyTorch. No autograd. No `nn.Transformer`. The forward *and* backward passes
-of attention, LayerNorm, RMSNorm, GELU, SwiGLU, RoPE, softmax, and cross-entropy
-are all implemented by hand, gradient-checked against numerical gradients, and
-the whole thing trains on a CPU, generates with a KV-cache, and learns to write
-text.
+There's no PyTorch and no autograd. Attention, LayerNorm, RMSNorm, GELU,
+SwiGLU, RoPE, softmax and cross-entropy each get a forward and a backward you
+can read in one sitting.
 
-The name is the point: the opposite of a black box. You can see — and I can
-explain — every operation and every gradient inside.
-
-![Python](https://img.shields.io/badge/python-3.9%2B-blue)
-![Dependencies](https://img.shields.io/badge/dependencies-numpy%20only-brightgreen)
-![Tests](https://img.shields.io/badge/tests-39%20passing-brightgreen)
-![Gradients](https://img.shields.io/badge/gradients-checked%20to%201e--8-brightgreen)
-
----
-
-## Why this exists
-
-Anyone can `import torch` and call `.fit()`. That doesn't show whether you
-understand what's happening inside. Glassbox proves the opposite: I implemented
-the transformer from the math up — including the part autograd normally hides,
-the backward pass — and I can prove it's correct.
-
-The clearest demonstration: **it learns.** On a tiny Shakespeare snippet, in
-~15 seconds on one CPU core, using only hand-written gradients and a hand-written
-Adam optimizer:
-
-```
-BEFORE training:  'to be qwawfmwfn qnmsdfbgbbrdewwoldbwibntotahf '
-AFTER  training:  'to be or not to be that is the question whethe'
+```text
+$ python -m glassbox.demo
+...
 loss: 3.576 -> 0.088
+BEFORE training: 'to be qwawfmwfn qnmsdfbgbbrdewwoldbwibntotahf '
+AFTER  training: 'to be or not to be that is the question whethe'
 ```
 
-## Two architectures, one codebase
+That's a two-layer model learning a short Shakespeare passage in about five
+seconds on one laptop CPU core, with nothing but the hand-written gradients and
+a hand-written Adam.
 
-Glassbox can be either generation of transformer, toggled with one argument:
-
-```python
-GPT(..., arch="gpt2")    # LayerNorm, learned positional embeddings, GELU MLP
-GPT(..., arch="llama")   # RMSNorm, RoPE, SwiGLU MLP, weight tying
-```
-
-Being able to build **both** and explain every difference is the point — it
-shows I understand how transformers actually evolved, not one fixed recipe.
-(A visible payoff: the Llama-style model consistently starts training at a
-*lower* loss than GPT-2 style, a real effect of the better architecture.)
-
-## Run it
+## Quick start
 
 ```bash
-python -m glassbox.gradcheck    # prove every hand-written gradient is correct
-python -m glassbox.demo         # gradient-check + train + generate + visualize
-python -m glassbox.web          # interactive dashboard (train/generate/attention)
-python -m pytest tests/ -q      # the test suite (or: python tests/test_glassbox.py)
+git clone https://github.com/devfrankduah/glassbox.git
+cd glassbox
+pip install numpy pytest
+
+python -m glassbox.demo         # gradient check, train, generate, write attention SVGs
+python -m glassbox.gradcheck    # each primitive's backward against a numerical gradient
+python -m glassbox.web          # local dashboard at http://localhost:8000
+python -m pytest tests/ -q      # the full test suite
 ```
 
----
+Run everything from the repo root. There's nothing to build. The demo writes
+its heatmaps to `glassbox_out/`.
 
-## The concepts, and where each lives
+## Use it as a library
 
-Each file is one idea.
+```python
+from glassbox import GPT, CharDataset, train, generate
 
-### `tensor_ops.py` — the primitives, forward and backward
-Every op stores what it needs on the forward pass and returns the gradient on
-the backward pass. The backward functions are just the chain rule, by hand:
-- **Matmul**: `dx = dy @ Wᵀ`, `dW = xᵀ @ dy`.
-- **Softmax**: the compact form `dx = s * (dy - Σ(dy*s))`.
-- **LayerNorm**: the three-term gradient from mean and variance both depending
-  on every element — the fiddly one to derive on a whiteboard.
-- **RMSNorm** (modern): Llama's normalization. Drops LayerNorm's mean-subtraction
-  and bias, keeping only the re-scaling by root-mean-square — which turns out to
-  be the part that matters. Fewer ops, fewer params.
-- **CrossEntropy**: fused with softmax so the gradient collapses to the elegant
+text = open("input.txt").read()
+ds = CharDataset(text, block_size=32)
+model = GPT(vocab_size=ds.vocab_size, d_model=64, n_heads=4, n_layers=2,
+            block_size=32, arch="llama")
+train(model, ds, steps=300)
+# The vocabulary is the set of characters in the text, so the prompt must
+# use only those characters.
+print(generate(model, ds, text[:8], 200))
+```
+
+`arch` picks one of two presets:
+
+|                   | `arch="gpt2"`      | `arch="llama"`              |
+| ----------------- | ------------------ | --------------------------- |
+| Normalization     | LayerNorm          | RMSNorm                     |
+| Positions         | learned embeddings | rotary (RoPE)               |
+| Feed-forward      | GELU MLP           | SwiGLU                      |
+| Output projection | its own matrix     | tied to the token embedding |
+
+Each piece can also be set on its own (`norm`, `ff`, `use_rope`,
+`tie_weights`). Pass `n_kv_heads` smaller than `n_heads` for grouped-query
+attention, where several query heads share one key and value head.
+`generate_cached` keeps a KV cache and, within the context window, produces
+the same text as `generate` for the same seed.
+
+## How the gradients are checked
+
+Each op saves what it needs on the forward pass and returns the input gradient
+on the backward pass. To test one, `gradcheck.py` moves every input up and down
+by `h = 1e-5`, takes the central difference of the loss, and compares that
+with the hand-written gradient. A check passes when the relative error is
+below 1e-4.
+
+- `python -m glassbox.gradcheck` covers the primitives: matmul (input and
+  weight), softmax, LayerNorm (input, gain and bias), GELU, and the fused
+  softmax cross-entropy. Their relative errors fall between 8e-11 and 1.5e-8.
+- The test suite adds RMSNorm, RoPE, SwiGLU, single-head attention,
+  grouped-query attention, and both full models end to end. The largest error
+  there is about 8e-7, on the full Llama-style model.
+
+## What's inside
+
+Each file holds one idea.
+
+| File            | What it does                                                                     |
+| --------------- | -------------------------------------------------------------------------------- |
+| `tensor_ops.py` | matmul, bias, softmax, LayerNorm, RMSNorm, GELU and cross-entropy, with backward |
+| `rope.py`       | rotary position embeddings                                                       |
+| `attention.py`  | causal self-attention, multi-head and grouped-query attention, the KV cache      |
+| `model.py`      | pre-norm residual blocks, GELU and SwiGLU feed-forwards, weight tying, `GPT`     |
+| `optimizer.py`  | Adam with bias correction                                                        |
+| `data.py`       | character dataset, training loop, sampling with and without the cache            |
+| `gradcheck.py`  | numerical gradients and the relative-error check                                 |
+| `interpret.py`  | attention heatmaps as SVG, and a plain-language read of each head                |
+| `web.py`        | the dashboard: train with live loss over Server-Sent Events, generate, inspect   |
+| `demo.py`       | the whole pipeline in one run                                                    |
+
+## Derivations worth reading
+
+The backward passes are the chain rule written out. A few are worth a look:
+
+- **Matmul**: `dx = dy @ W.T` and `dW = x.T @ dy`.
+- **Softmax**: the compact form `dx = s * (dy - sum(dy * s))`.
+- **LayerNorm**: three terms, because the mean and the variance both depend on
+  every element. It's the fiddly one to derive by hand.
+- **Cross-entropy**: fused with softmax, so the gradient collapses to
   `softmax(logits) - onehot(targets)`.
-- **GELU**: the tanh-approximation activation.
+- **Attention**: scores are divided by the square root of the head size. Without
+  that, dot products grow with dimension, the softmax saturates toward one-hot,
+  and the gradient vanishes. The causal mask sets future positions to negative
+  infinity before the softmax, so the attention maps come out lower-triangular.
+- **RoPE**: rotates each query and key by an angle proportional to its
+  position, so a query-key dot product depends only on the distance between
+  them. Rotations are orthogonal, so the backward rotates the gradient back.
+- **Residual connections**: in the backward, the skip sends the gradient down
+  both branches. That's why gradients survive many layers.
+- **Weight tying**: the token embedding doubles as the output projection, so
+  its gradient is the sum of the input-lookup gradient and the output gradient.
+- **KV cache**: each new token attends over cached keys and values, costing
+  O(T) per step instead of recomputing O(T^2). The cache is a sliding window
+  bounded by the context size.
 
-### `rope.py` — Rotary Position Embeddings (modern)
-The position scheme used by Llama, Mistral, GPT-NeoX. Instead of *adding* a
-learned position vector, it *rotates* each query and key by an angle
-proportional to its position. The payoff: when you take q·k in attention, the
-result depends only on the *relative* distance between positions — the absolute
-rotations cancel. So the model gets relative-position awareness for free and
-extends past its trained length. Rotations are orthogonal, so the backward pass
-just rotates the gradient the other way.
+In the dashboard, the Llama preset starts training at a loss near ln(vocab),
+the score of a uniform guess, while the GPT-2 preset starts higher. It did in
+all 10 seeds I tried, and it comes from initialization. The tied output
+projection reuses token embeddings drawn at scale 0.02, so the first logits sit
+near zero. The GPT-2 head starts at scale 1/sqrt(d_model).
 
-### `attention.py` — self-attention, the heart of it
-`softmax(Q Kᵀ / √d) V`, with:
-- **The √d scaling**: without it, dot products grow with dimension, saturate the
-  softmax toward one-hot, and kill the gradient.
-- **Causal masking**: future positions set to −∞ before softmax; the attention
-  maps come out lower-triangular, a visual proof the mask works.
-- **Multi-head**: several attention patterns in parallel.
-- **KV-cache** (modern inference): during generation, cache each step's keys and
-  values so each new token costs O(T) instead of recomputing O(T²). Verified to
-  produce *bit-identical* output to the slow path, and bounded to a sliding
-  window of the context size.
+## Limitations
 
-### `model.py` — assembling a GPT
-Token (+ optional learned positional) embeddings → N pre-norm residual blocks →
-final norm → projection to vocabulary. Highlights:
-- **Residual connections**: why gradients survive many layers; in backward, a
-  skip sends gradient to *both* branches.
-- **Pre-norm**: norm inside the residual (what modern GPTs use, trains more
-  stably than post-norm).
-- **SwiGLU** (modern): Llama's gated feed-forward, `silu(xWg) * (xWu)` then down-
-  project — a learned input-dependent gate, strictly more expressive than a
-  fixed activation. Hidden width uses the 2/3 rule to keep params comparable.
-- **Weight tying** (modern): reuse the token embedding as the output projection;
-  fewer parameters and a known regularizer. The backward correctly sums the
-  gradient from both the input lookup and the output projection.
-
-### `optimizer.py` — Adam by hand
-Momentum + per-parameter step scaling + bias correction. Shows the optimizer
-isn't magic.
-
-### `gradcheck.py` — the honesty capstone
-Compares every hand-written gradient to a numerical one
-(`(f(x+h) − f(x−h)) / 2h`). All primitives, RMSNorm, RoPE, SwiGLU, attention,
-and **both full architectures end to end** pass to **1e-8 or better**. This is
-how you defend "my backprop is correct" — not "trust me", but "here's the check."
-
-### `interpret.py` — making the invisible visible
-Renders each head's attention as an SVG heatmap (rows = query, columns = key,
-darkness = weight) and gives a plain-language read of what each head does
-("looks mostly at the previous token"). Turns an abstract matrix into something
-you can point at and explain.
-
-### `web.py` — an interactive dashboard
-Pick an architecture, **train live** (loss streams in via Server-Sent Events),
-**generate** with a temperature control (KV-cached), and **visualize attention**
-inline. Standard-library HTTP server, no framework, responsive down to phone
-widths.
-
----
-
-## Honest limitations
-
-- It's **tiny and educational**: character-level, small dimensions, trained on a
-  little text. It demonstrates the mechanism, it is not a competitive LM.
-- The head-behavior summaries in `interpret.py` are **heuristics** — a starting
-  interpretation to verify, not a claim of what the head "really" computes.
-- Generation past the trained context window clamps positions and slides the KV
-  window, so quality degrades there (by design — the model never saw longer
-  contexts). RoPE degrades more gracefully than learned positions, which is
-  itself a reason it won.
-- NumPy on CPU is slow; this is for understanding, not scale. See the Colab
-  notebook for a larger run; a real large model would be a PyTorch port of the
-  same architecture.
+- It's a teaching model: character-level, small, trained on a little text. It
+  isn't a competitive language model.
+- The head descriptions from `interpret.py` are heuristics, a starting point to
+  check rather than a claim about what a head computes.
+- Past the trained context length, generation clamps positions and slides the
+  KV window, so quality drops. RoPE degrades more gently than learned
+  positions.
+- `generate_cached` doesn't support grouped-query attention yet. A model built
+  with `n_kv_heads` has to use `generate`.
+- NumPy on a CPU is slow. The Colab notebook trains a larger config; anything
+  bigger belongs in a framework.
 
 ## What I'd add next
 
-- Grouped-query attention (fewer KV heads than Q heads — Llama-2/3, Mistral).
-- Dropout and a learning-rate warmup/decay schedule.
-- A byte-pair tokenizer instead of char-level.
-- Batched multi-head as a single tensor op (currently a readable per-head loop).
+- A KV cache for grouped-query attention.
+- Dropout and a learning-rate warmup and decay schedule.
+- A byte-pair tokenizer in place of characters.
+- Multi-head attention as one batched tensor op. It's a per-head loop today,
+  for readability; grouped-query attention already batches.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
