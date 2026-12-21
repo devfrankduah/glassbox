@@ -404,6 +404,10 @@ class GPT:
         for blk in self.blocks:
             blk.reset_cache()
 
+    def kv_cache_nbytes(self):
+        """Total bytes held by every layer's KV cache."""
+        return sum(blk.attn.kv_cache_nbytes() for blk in self.blocks)
+
     def forward_cached(self, idx_last, pos):
         """Forward ONE new token at absolute position `pos`. idx_last: (B,1)."""
         x = self.tok_emb[idx_last]                      # (B,1,C)

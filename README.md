@@ -145,14 +145,11 @@ near zero. The GPT-2 head starts at scale 1/sqrt(d_model).
 - Past the trained context length, generation clamps positions and slides the
   KV window, so quality drops. RoPE degrades more gently than learned
   positions.
-- `generate_cached` doesn't support grouped-query attention yet. A model built
-  with `n_kv_heads` has to use `generate`.
 - NumPy on a CPU is slow. The Colab notebook trains a larger config; anything
   bigger belongs in a framework.
 
 ## What I'd add next
 
-- A KV cache for grouped-query attention.
 - Dropout and a learning-rate warmup and decay schedule.
 - A byte-pair tokenizer in place of characters.
 - Multi-head attention as one batched tensor op. It's a per-head loop today,

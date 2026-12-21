@@ -168,6 +168,12 @@ class SelfAttentionHead:
         att = np.exp(z); att /= att.sum(axis=-1, keepdims=True)
         return att @ self._v_cache                                # (B,1,hd)
 
+    def kv_cache_nbytes(self):
+        """Bytes held by this head's K and V cache (0 before generation)."""
+        if getattr(self, "_k_cache", None) is None:
+            return 0
+        return self._k_cache.nbytes + self._v_cache.nbytes
+
 
 class MultiHeadAttention:
     """Several heads in parallel, their outputs concatenated and projected.
@@ -236,6 +242,10 @@ class MultiHeadAttention:
         m = Matmul()
         return m.forward(concat, self.Wo)
 
+    def kv_cache_nbytes(self):
+        """Bytes held by the KV cache: one K and one V per head per position."""
+        return sum(h.kv_cache_nbytes() for h in self.heads)
+
 
 class GroupedQueryAttention:
     """Grouped-Query Attention (GQA) -- the attention variant used by Llama-2/3
@@ -279,6 +289,7 @@ class GroupedQueryAttention:
         self.Wk = (rng.standard_normal((d_model, n_kv_heads * self.hd)) * scale).astype(np.float32)
         self.Wv = (rng.standard_normal((d_model, n_kv_heads * self.hd)) * scale).astype(np.float32)
         self.Wo = (rng.standard_normal((d_model, d_model)) * scale).astype(np.float32)
+        self.reset_cache()
 
     def _split_heads(self, x, n):
         # (B,T,n*hd) -> (B,n,T,hd)
@@ -368,3 +379,62 @@ class GroupedQueryAttention:
         """How much smaller the KV-cache is vs full multi-head (a headline
         selling point of GQA). Returns e.g. 4.0 for 8 query / 2 KV heads."""
         return self.n_heads / self.n_kv_heads
+
+    # ------------------------------------------------------------------
+    # KV-cache path (inference only, no backward)
+    # ------------------------------------------------------------------
+    def reset_cache(self):
+        # Only the n_kv_heads KV heads are cached, each (B, Hkv, t, hd). That is
+        # where GQA's memory saving comes from: the cache is n_heads / n_kv_heads
+        # times smaller than multi-head attention's.
+        self._k_cache = None
+        self._v_cache = None
+
+    def forward_cached(self, x_last, pos, max_context=None):
+        """Incremental forward for ONE new position during generation.
+
+        x_last: (B, 1, C), the newest token's hidden state. pos: its absolute
+        position (for RoPE). max_context: optional sliding-window cap on the
+        cache. Returns (B, 1, C).
+
+        The cache holds the KV heads only. Each step repeats them out to
+        n_heads, exactly as forward() does, attends, and throws the repeated
+        copy away, so the full-size K and V never outlive a single step."""
+        B = x_last.shape[0]
+        q = self._split_heads(x_last @ self.Wq, self.n_heads)      # (B,H,1,hd)
+        k = self._split_heads(x_last @ self.Wk, self.n_kv_heads)   # (B,Hkv,1,hd)
+        v = self._split_heads(x_last @ self.Wv, self.n_kv_heads)
+
+        if self.rope is not None:
+            q = self.rope.apply_at(q, pos)
+            k = self.rope.apply_at(k, pos)
+
+        # append along the time axis (axis 2 in this layout)
+        if self._k_cache is None:
+            self._k_cache, self._v_cache = k, v
+        else:
+            self._k_cache = np.concatenate([self._k_cache, k], axis=2)
+            self._v_cache = np.concatenate([self._v_cache, v], axis=2)
+
+        if max_context is not None and self._k_cache.shape[2] > max_context:
+            self._k_cache = self._k_cache[:, :, -max_context:]
+            self._v_cache = self._v_cache[:, :, -max_context:]
+
+        # line each KV head up with its group of query heads, as in forward()
+        k_rep = np.repeat(self._k_cache, self.group, axis=1)      # (B,H,t,hd)
+        v_rep = np.repeat(self._v_cache, self.group, axis=1)
+
+        # no mask: the cache only ever holds past and current positions
+        scale = 1.0 / np.sqrt(self.hd)
+        scores = (q @ k_rep.transpose(0, 1, 3, 2)) * scale         # (B,H,1,t)
+        z = scores - scores.max(axis=-1, keepdims=True)
+        att = np.exp(z); att /= att.sum(axis=-1, keepdims=True)
+        ctx = att @ v_rep                                          # (B,H,1,hd)
+        ctx = ctx.transpose(0, 2, 1, 3).reshape(B, 1, self.n_heads * self.hd)
+        return ctx @ self.Wo
+
+    def kv_cache_nbytes(self):
+        """Bytes held by the KV cache: one K and one V per KV head per position."""
+        if self._k_cache is None:
+            return 0
+        return self._k_cache.nbytes + self._v_cache.nbytes

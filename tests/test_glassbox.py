@@ -343,6 +343,82 @@ def test_gqa_model_learns():
     hist = train(m, ds, steps=120, batch_size=16, lr=3e-3, log_every=1000)
     assert hist[-1] < hist[0] * 0.6
 
+
+# n_heads = 4 with 4, 2 and 1 KV heads: ordinary multi-head attention,
+# grouped-query attention, and multi-query attention.
+_KV_SETTINGS = (("MHA", 4), ("GQA", 2), ("MQA", 1))
+
+
+def test_kv_cache_greedy_matches_uncached_for_mha_gqa_mqa():
+    # The KV cache is a speed-up, not a behavior change: under greedy decoding,
+    # generate_cached must pick exactly the tokens generate() picks, however many
+    # KV heads the model has. Prompt plus new tokens stay inside the context
+    # window, where both paths see the same positions.
+    from glassbox.data import generate_cached
+    ds = CharDataset(("to be or not to be that is the question ") * 20, block_size=32)
+    for arch in ("gpt2", "llama"):
+        for name, n_kv in _KV_SETTINGS:
+            m = GPT(vocab_size=ds.vocab_size, d_model=32, n_heads=4, n_layers=2,
+                    block_size=32, seed=0, arch=arch, n_kv_heads=n_kv)
+            train(m, ds, steps=30, batch_size=8, lr=3e-3, log_every=1000)
+            slow = generate(m, ds, "to be ", 24, temperature=0.0)
+            fast = generate_cached(m, ds, "to be ", 24, temperature=0.0)
+            assert fast == slow, f"{arch}/{name}: the cache changed the greedy output"
+
+
+def test_kv_cache_logits_match_full_forward_for_mha_gqa_mqa():
+    # Stricter than comparing tokens: feeding a sequence through the cache one
+    # token at a time must give, at every position, the logits a full forward
+    # pass gives there. A wrong RoPE position, or a KV head paired with the
+    # wrong group of query heads, shows up here even when the argmax survives.
+    rng = np.random.default_rng(0)
+    V, T = 11, 12
+    for arch in ("gpt2", "llama"):
+        for name, n_kv in _KV_SETTINGS:
+            m = GPT(vocab_size=V, d_model=32, n_heads=4, n_layers=2,
+                    block_size=T, seed=1, arch=arch, n_kv_heads=n_kv)
+            idx = rng.integers(0, V, size=(2, T))
+            full, _ = m.forward(idx)
+            m.reset_cache()
+            for t in range(T):
+                step = m.forward_cached(idx[:, t:t + 1], t)
+                assert np.allclose(step[:, 0], full[:, t], rtol=1e-4, atol=1e-6), \
+                    f"{arch}/{name}: cached logits differ from the full pass at position {t}"
+
+
+def test_gqa_kv_cache_shrinks_by_head_ratio():
+    # GQA's selling point, measured instead of assumed. After the same
+    # generation, a model with n_kv_heads KV heads holds n_heads / n_kv_heads
+    # times less cache than multi-head attention, because each layer stores
+    # only its n_kv_heads keys and values. Generating past block_size also
+    # checks that the cache stays a window of block_size positions.
+    from glassbox.data import generate_cached
+    ds = CharDataset(("to be or not to be ") * 10, block_size=16)
+    n_layers, n_heads, d_model, block = 2, 4, 32, 16
+    hd = d_model // n_heads
+    for arch in ("gpt2", "llama"):
+        nbytes = {}
+        for name, n_kv in _KV_SETTINGS:
+            m = GPT(vocab_size=ds.vocab_size, d_model=d_model, n_heads=n_heads,
+                    n_layers=n_layers, block_size=block, seed=0, arch=arch,
+                    n_kv_heads=n_kv)
+            generate_cached(m, ds, "to be ", 40, seed=0)   # 46 positions > block
+            nbytes[name] = m.kv_cache_nbytes()
+            for blk in m.blocks:
+                if n_kv == n_heads:
+                    shapes = {h._k_cache.shape for h in blk.attn.heads}
+                    assert shapes == {(1, block, hd)}
+                else:
+                    assert blk.attn._k_cache.shape == (1, n_kv, block, hd)
+                    assert blk.attn._v_cache.shape == (1, n_kv, block, hd)
+            m.reset_cache()
+            assert m.kv_cache_nbytes() == 0
+        # Compared as ratios, not fixed byte counts: the activations' dtype after
+        # the first layer depends on the NumPy version, the same way in every
+        # setting, so the ratio holds on every CI job.
+        assert nbytes["MHA"] / nbytes["GQA"] == n_heads / 2
+        assert nbytes["MHA"] / nbytes["MQA"] == n_heads / 1
+
 def test_swiglu_sigmoid_no_overflow():
     # regression: the sigmoid must not overflow on large-magnitude inputs
     from glassbox.model import SwiGLU
