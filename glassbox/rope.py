@@ -77,6 +77,25 @@ class RoPE:
         out[..., 1::2] = x_even * sin + x_odd * cos
         return out
 
+    def apply_at(self, x1, pos):
+        """Rotate a single-position tensor x1 (..., 1, dim) by the angle for
+        absolute position `pos`. The KV cache uses this: it sees one new token
+        at a time, so it can't rely on the token's index along the T axis.
+
+        The tables cover positions 0..max_seq-1. If generation runs past that,
+        we clamp to the last precomputed angle. (A production RoPE would extend
+        or interpolate the tables; clamping keeps the demo robust and is a fine
+        place to note that trade-off.)"""
+        p = min(pos, self.cos.shape[0] - 1)
+        cos = self.cos[p]          # (dim/2,)
+        sin = self.sin[p]
+        x_even = x1[..., 0::2]
+        x_odd = x1[..., 1::2]
+        out = np.empty_like(x1)
+        out[..., 0::2] = x_even * cos - x_odd * sin
+        out[..., 1::2] = x_even * sin + x_odd * cos
+        return out
+
     def backward(self, dy):
         """Gradient of apply(). A rotation by +angle is orthogonal, so its
         transpose (the gradient) is rotation by -angle. We rotate dy backward."""

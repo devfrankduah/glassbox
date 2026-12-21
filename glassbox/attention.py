@@ -145,8 +145,8 @@ class SelfAttentionHead:
 
         # RoPE: rotate q,k by THIS position's angle.
         if self.rope is not None:
-            q = self._rope_at(q, pos)
-            k = self._rope_at(k, pos)
+            q = self.rope.apply_at(q, pos)
+            k = self.rope.apply_at(k, pos)
 
         # append to cache
         if getattr(self, "_k_cache", None) is None:
@@ -167,24 +167,6 @@ class SelfAttentionHead:
         z = scores - scores.max(axis=-1, keepdims=True)
         att = np.exp(z); att /= att.sum(axis=-1, keepdims=True)
         return att @ self._v_cache                                # (B,1,hd)
-
-    def _rope_at(self, x1, pos):
-        """Apply RoPE to a single-position tensor x1 (B,1,hd) at absolute
-        position `pos`, reusing the precomputed rotation tables.
-
-        The tables cover positions 0..max_seq-1. If generation runs past that,
-        we clamp to the last precomputed angle. (A production RoPE would extend
-        or interpolate the tables; clamping keeps the demo robust and is a fine
-        place to note that trade-off.)"""
-        p = min(pos, self.rope.cos.shape[0] - 1)
-        cos = self.rope.cos[p]          # (hd/2,)
-        sin = self.rope.sin[p]
-        x_even = x1[..., 0::2]
-        x_odd = x1[..., 1::2]
-        out = np.empty_like(x1)
-        out[..., 0::2] = x_even * cos - x_odd * sin
-        out[..., 1::2] = x_even * sin + x_odd * cos
-        return out
 
 
 class MultiHeadAttention:
