@@ -128,7 +128,9 @@ The backward passes are the chain rule written out. A few are worth a look:
   its gradient is the sum of the input-lookup gradient and the output gradient.
 - **KV cache**: each new token attends over cached keys and values, costing
   O(T) per step instead of recomputing O(T^2). The cache is a sliding window
-  bounded by the context size.
+  bounded by the context size. With grouped-query attention it stores only the
+  KV heads, so it's `n_heads / n_kv_heads` times smaller; see
+  [docs/concepts/kv-cache.md](docs/concepts/kv-cache.md).
 
 In the dashboard, the Llama preset starts training at a loss near ln(vocab),
 the score of a uniform guess, while the GPT-2 preset starts higher. It did in
