@@ -382,8 +382,13 @@ def test_kv_cache_logits_match_full_forward_for_mha_gqa_mqa():
             m.reset_cache()
             for t in range(T):
                 step = m.forward_cached(idx[:, t:t + 1], t)
-                assert np.allclose(step[:, 0], full[:, t], rtol=1e-4, atol=1e-6), \
-                    f"{arch}/{name}: cached logits differ from the full pass at position {t}"
+                # float32 tolerance: the cached path multiplies one row at a
+                # time and the full pass a whole matrix, so they sum in a
+                # different order. Measured gaps are about 1e-6; the bugs this
+                # test is for move logits by far more than 1e-5.
+                assert np.allclose(step[:, 0], full[:, t], rtol=1e-4, atol=1e-5), \
+                    (f"{arch}/{name}: cached logits differ from the full pass at position {t} "
+                     f"(max gap {np.max(np.abs(step[:, 0] - full[:, t])):.2e})")
 
 
 def test_gqa_kv_cache_shrinks_by_head_ratio():
