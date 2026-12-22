@@ -73,6 +73,11 @@ attention, where several query heads share one key and value head.
 `generate_cached` keeps a KV cache and, within the context window, produces
 the same text as `generate` for the same seed.
 
+`BPEDataset(text, block_size, vocab_size=512)` has the same interface as
+`CharDataset` but uses byte-level BPE tokens, so any text and any prompt
+encode. Pass `tokenizer=` to encode a held-out split with the training
+split's vocabulary.
+
 ## How the gradients are checked
 
 Each op saves what it needs on the forward pass and returns the input gradient
@@ -99,7 +104,8 @@ Each file holds one idea.
 | `attention.py`  | causal self-attention, multi-head and grouped-query attention, the KV cache      |
 | `model.py`      | pre-norm residual blocks, GELU and SwiGLU feed-forwards, weight tying, `GPT`     |
 | `optimizer.py`  | Adam with bias correction                                                        |
-| `data.py`       | character dataset, training loop, sampling with and without the cache            |
+| `data.py`       | character and BPE datasets, training loop, sampling with and without the cache   |
+| `bpe.py`        | byte-level BPE tokenizer, vendored from cleave (the source commit is in the file) |
 | `gradcheck.py`  | numerical gradients and the relative-error check                                 |
 | `interpret.py`  | attention heatmaps as SVG, and a plain-language read of each head                |
 | `web.py`        | the dashboard: train with live loss over Server-Sent Events, generate, inspect   |
@@ -140,10 +146,41 @@ The difference comes from initialization. The tied output projection reuses
 token embeddings drawn at scale 0.02, so the first logits sit near zero. The
 GPT-2 head starts at scale 1/sqrt(d_model).
 
+## Characters or BPE tokens?
+
+`experiments/char_vs_bpe.py` trains the same model (2 layers, `d_model` 64,
+4 heads) on the first 90% of Tiny Shakespeare, about 1M characters, once on
+characters and once on BPE tokens with a 512-token vocabulary learned from
+that 90% only. Steps (2,000), batch size, learning rate and seed are the same.
+Both are scored on the last 10% in bits per character: total held-out
+cross-entropy in bits over the characters it covers. Loss per token can't be
+compared, since a BPE token covers about 1.9 characters here. Three seeds
+each:
+
+| Tokens | Steps | Block, in tokens | Context, about | Text read in training, about | Parameters | Held-out bits per char (mean) | Range over seeds |
+| ------ | ----: | ---------------: | -------------: | ---------------------------: | ---------: | ----------------------------: | ---------------: |
+| characters | 2,000 | 64 | 64 chars | 2.0M chars | 112,000 | 2.695 | 2.669 to 2.716 |
+| BPE | 2,000 | 32 | 63 chars | 2.0M chars | 167,168 | 2.541 | 2.539 to 2.545 |
+| BPE | 2,000 | 64 | 126 chars | 4.0M chars | 169,216 | 2.468 | 2.464 to 2.472 |
+| characters | 3,932 | 64 | 64 chars | 4.0M chars | 112,000 | 2.560 | 2.535 to 2.575 |
+
+At the same block and steps, BPE gets about twice the context and reads about
+twice the text, so the second and fourth rows control for that. Matched on
+both context and text read (first two rows), BPE is 0.15 bits per character
+better. Matched on text read, with its longer context left in (last two
+rows), it's 0.09 better. The seed ranges don't overlap in either pair.
+
+What this doesn't settle: the BPE models have about 55,000 more parameters,
+all in the embedding and output layers. It's also one corpus, one small
+model and short training. Around 2.5 bits per character is far from what a
+well-trained model reaches, and the gap could change with longer training.
+The script downloads Tiny Shakespeare (1.1 MB) once, checks its SHA-256, and
+takes about 12 minutes on two CPU threads.
+
 ## Limitations
 
-- It's a teaching model: character-level, small, trained on a little text. It
-  isn't a competitive language model.
+- It's a teaching model: small, character-level by default, trained on a
+  little text. It isn't a competitive language model.
 - The head descriptions from `interpret.py` are heuristics, a starting point to
   check rather than a claim about what a head computes.
 - Past the trained context length, generation clamps positions and slides the
@@ -155,7 +192,6 @@ GPT-2 head starts at scale 1/sqrt(d_model).
 ## What I'd add next
 
 - Dropout and a learning-rate warmup and decay schedule.
-- A byte-pair tokenizer in place of characters.
 - Multi-head attention as one batched tensor op. It's a per-head loop today,
   for readability; grouped-query attention already batches.
 
