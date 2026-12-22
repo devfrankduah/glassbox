@@ -52,11 +52,21 @@ SEEDS = (0, 1, 2)
 EVAL_BATCH = 64
 
 
+MIN_CORPUS_CHARS = 20_000
+
+
 def load_corpus(path):
     if path is not None:
         with open(path, encoding="utf-8") as f:
             return f.read()
-    if not os.path.exists(CORPUS_CACHE):
+    raw = None
+    if os.path.exists(CORPUS_CACHE):
+        with open(CORPUS_CACHE, "rb") as f:
+            raw = f.read()
+        if hashlib.sha256(raw).hexdigest() != CORPUS_SHA256:
+            print("cached corpus doesn't match its checksum; fetching it again")
+            raw = None
+    if raw is None:
         print(f"fetching {CORPUS_URL}")
         with urllib.request.urlopen(CORPUS_URL, timeout=60) as resp:
             raw = resp.read(5_000_000)
@@ -64,10 +74,11 @@ def load_corpus(path):
         if digest != CORPUS_SHA256:
             raise SystemExit(f"corpus checksum mismatch: got {digest}")
         os.makedirs(os.path.dirname(CORPUS_CACHE), exist_ok=True)
-        with open(CORPUS_CACHE, "wb") as f:
+        tmp = CORPUS_CACHE + ".part"
+        with open(tmp, "wb") as f:
             f.write(raw)
-    with open(CORPUS_CACHE, encoding="utf-8") as f:
-        return f.read()
+        os.replace(tmp, CORPUS_CACHE)       # never leave a half-written cache
+    return raw.decode("utf-8")
 
 
 def heldout_bits_per_char(model, ids, chars_covered, block_size):
@@ -115,6 +126,9 @@ def main(argv=None):
     opts = parser.parse_args(argv)
 
     text = load_corpus(opts.corpus)
+    if len(text) < MIN_CORPUS_CHARS:
+        raise SystemExit(f"the corpus has {len(text):,} characters; this needs at least "
+                         f"{MIN_CORPUS_CHARS:,} so the held-out tenth can fill some windows")
     cut = int(len(text) * 0.9)
     train_text, held_text = text[:cut], text[cut:]
 
