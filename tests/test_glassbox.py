@@ -18,7 +18,7 @@ from glassbox.tensor_ops import Matmul, Softmax, LayerNorm, GELU, CrossEntropy
 from glassbox.attention import MultiHeadAttention, causal_mask
 from glassbox.model import GPT
 from glassbox.optimizer import Adam
-from glassbox.data import CharDataset, train, generate
+from glassbox.data import BPEDataset, CharDataset, train, generate
 from glassbox.gradcheck import numerical_grad, rel_error, run_all_checks
 from glassbox.interpret import attention_svg, summarize_head
 
@@ -776,6 +776,53 @@ def test_readme_initial_loss_claim_across_ten_seeds():
     assert max(abs(l - uniform) for l in llama) < 0.06, llama
     higher = [s for s in range(10) if gpt2[s] > llama[s]]
     assert higher == [0, 1, 2, 3, 5, 6, 7, 8, 9], (llama, gpt2)
+
+
+# --------------------------------------------------------------------------
+# BPEDataset: byte-level BPE tokens behind CharDataset's interface
+# --------------------------------------------------------------------------
+
+_BPE_TEXT = ("the cat sat on the mat. the dog sat on the log. "
+             "then the cat and the dog sat together on the mat. ") * 20
+
+
+def test_bpe_dataset_roundtrips_training_and_unseen_text():
+    ds = BPEDataset(_BPE_TEXT, block_size=16, vocab_size=300)
+    assert ds.decode(ds.data) == _BPE_TEXT
+    # byte-level: text the tokenizer never saw, in any script, still round-trips
+    for s in ["a dog on a log", "caf\u00e9 \u6771\u4eac \U0001F600", "pass\u200bword", ""]:
+        assert ds.decode(ds.encode(s)) == s
+
+
+def test_bpe_dataset_compresses_and_honors_vocab_size():
+    ds = BPEDataset(_BPE_TEXT, block_size=16, vocab_size=300)
+    # at most 300: training stops early once no pair is left to merge
+    assert 256 < ds.vocab_size <= 300
+    assert int(ds.data.max()) < ds.vocab_size
+    assert len(ds.data) < len(_BPE_TEXT) / 2      # merges learned on repetitive text
+
+
+def test_bpe_dataset_heldout_split_reuses_the_training_tokenizer():
+    train_ds = BPEDataset(_BPE_TEXT, block_size=16, vocab_size=300)
+    held = "the dog and the cat sat on the log."
+    held_ds = BPEDataset(held, block_size=16, tokenizer=train_ds.tokenizer)
+    assert held_ds.tokenizer is train_ds.tokenizer
+    assert held_ds.vocab_size == train_ds.vocab_size
+    assert np.array_equal(held_ds.data, train_ds.encode(held))
+    assert held_ds.decode(held_ds.data) == held
+    import glassbox
+    assert glassbox.BPEDataset is BPEDataset      # part of the public API
+
+
+def test_bpe_dataset_batches_are_shifted_windows_a_model_can_train_on():
+    ds = BPEDataset(_BPE_TEXT, block_size=16, vocab_size=300)
+    x, y = ds.get_batch(4, np.random.default_rng(0))
+    assert x.shape == y.shape == (4, 16)
+    assert np.array_equal(x[:, 1:], y[:, :-1])
+    model = GPT(vocab_size=ds.vocab_size, d_model=32, n_heads=2, n_layers=1,
+                block_size=16, seed=0)
+    hist = train(model, ds, steps=60, batch_size=8, lr=3e-3, log_every=1000)
+    assert hist[-1] < 0.7 * hist[0]
 
 
 if __name__ == "__main__":

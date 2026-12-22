@@ -1,11 +1,15 @@
 """
-data.py + train.py combined -- a character-level dataset and the training loop.
+data.py + train.py combined: the datasets and the training loop.
 
-We train on plain text at the CHARACTER level: the vocabulary is just the set
-of distinct characters, each mapped to an integer. It's the simplest possible
-setup that still exercises the entire transformer, and it learns fast enough to
-show real progress on a CPU in minutes. The model's job: given a run of
-characters, predict the next one.
+The demo trains on plain text at the CHARACTER level: the vocabulary is just the
+set of distinct characters, each mapped to an integer. It's the simplest
+possible setup that still exercises the entire transformer, and it learns fast
+enough to show real progress on a CPU in minutes. The model's job: given a run
+of characters, predict the next one.
+
+BPEDataset is the same interface over byte-level BPE tokens instead, using the
+tokenizer in bpe.py (vendored from cleave), so the two can be compared on the
+same model.
 
 `generate()` samples from the trained model one character at a time, feeding
 each prediction back in -- this is exactly how GPT produces text, just tiny.
@@ -14,6 +18,17 @@ each prediction back in -- this is exactly how GPT produces text, just tiny.
 from __future__ import annotations
 
 import numpy as np
+
+from .bpe import BPETokenizer
+
+
+def _random_batch(data, block_size, batch_size, rng):
+    """Random (inputs, targets) windows where targets are inputs shifted by one."""
+    n = len(data) - block_size - 1
+    ix = rng.integers(0, n, size=batch_size)
+    x = np.stack([data[i:i + block_size] for i in ix])
+    y = np.stack([data[i + 1:i + 1 + block_size] for i in ix])
+    return x, y
 
 
 class CharDataset:
@@ -29,17 +44,40 @@ class CharDataset:
 
     def get_batch(self, batch_size, rng):
         """Random (inputs, targets) where targets are inputs shifted by one."""
-        n = len(self.data) - self.block_size - 1
-        ix = rng.integers(0, n, size=batch_size)
-        x = np.stack([self.data[i:i + self.block_size] for i in ix])
-        y = np.stack([self.data[i + 1:i + 1 + self.block_size] for i in ix])
-        return x, y
+        return _random_batch(self.data, self.block_size, batch_size, rng)
 
     def encode(self, s):
         return np.array([self.stoi[c] for c in s], dtype=np.int64)
 
     def decode(self, ids):
         return "".join(self.itos[int(i)] for i in ids)
+
+
+class BPEDataset:
+    """CharDataset's interface over byte-level BPE tokens.
+
+    Trains a tokenizer on `text` with `vocab_size` tokens, or reuses the one
+    passed as `tokenizer`, so a held-out split is encoded with the training
+    split's vocabulary. Byte-level means any string encodes, and decoding gives
+    back exactly the text that went in."""
+
+    def __init__(self, text, block_size, vocab_size=512, tokenizer=None):
+        if tokenizer is None:
+            tokenizer = BPETokenizer().train(text, vocab_size)
+        self.tokenizer = tokenizer
+        self.vocab_size = tokenizer.vocab_size
+        self.block_size = block_size
+        self.data = self.encode(text)
+
+    def get_batch(self, batch_size, rng):
+        """Random (inputs, targets) where targets are inputs shifted by one."""
+        return _random_batch(self.data, self.block_size, batch_size, rng)
+
+    def encode(self, s):
+        return np.array(self.tokenizer.encode(s), dtype=np.int64)
+
+    def decode(self, ids):
+        return self.tokenizer.decode([int(i) for i in ids])
 
 
 def train(model, dataset, steps=300, batch_size=16, lr=3e-3, seed=0, log_every=25):

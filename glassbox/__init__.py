@@ -27,7 +27,8 @@ from .rope import RoPE
 from .attention import SelfAttentionHead, MultiHeadAttention, GroupedQueryAttention, causal_mask
 from .model import GPT, Block, FeedForward, SwiGLU
 from .optimizer import Adam
-from .data import CharDataset, train, generate, generate_cached
+from .data import BPEDataset, CharDataset, train, generate, generate_cached
+from .bpe import BPETokenizer
 from .gradcheck import run_all_checks, numerical_grad, rel_error
 from .interpret import attention_svg, summarize_head
 
@@ -39,7 +40,7 @@ __all__ = [
     "SelfAttentionHead", "MultiHeadAttention", "GroupedQueryAttention", "causal_mask",
     "GPT", "Block", "FeedForward", "SwiGLU",
     "Adam",
-    "CharDataset", "train", "generate", "generate_cached",
+    "BPEDataset", "BPETokenizer", "CharDataset", "train", "generate", "generate_cached",
     "run_all_checks", "numerical_grad", "rel_error",
     "attention_svg", "summarize_head",
 ]
