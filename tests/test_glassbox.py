@@ -814,6 +814,19 @@ def test_bpe_dataset_heldout_split_reuses_the_training_tokenizer():
     assert glassbox.BPEDataset is BPEDataset      # part of the public API
 
 
+def test_too_little_data_for_the_block_size_says_so():
+    # BPE packs about two characters per token, so a text that's long enough
+    # as characters can be too short as tokens
+    for ds in (CharDataset("abcdefgh" * 4, block_size=31),
+               BPEDataset("abab " * 20, block_size=64, vocab_size=260)):
+        try:
+            ds.get_batch(4, np.random.default_rng(0))
+        except ValueError as e:
+            assert "block_size" in str(e) and str(len(ds.data)) in str(e)
+        else:
+            raise AssertionError("expected a ValueError naming the sizes")
+
+
 def test_bpe_dataset_batches_are_shifted_windows_a_model_can_train_on():
     ds = BPEDataset(_BPE_TEXT, block_size=16, vocab_size=300)
     x, y = ds.get_batch(4, np.random.default_rng(0))

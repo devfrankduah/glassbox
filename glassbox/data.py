@@ -25,6 +25,9 @@ from .bpe import BPETokenizer
 def _random_batch(data, block_size, batch_size, rng):
     """Random (inputs, targets) windows where targets are inputs shifted by one."""
     n = len(data) - block_size - 1
+    if n <= 0:
+        raise ValueError(f"need more than {block_size + 1} tokens to draw a window "
+                         f"of block_size {block_size}, but the data has {len(data)}")
     ix = rng.integers(0, n, size=batch_size)
     x = np.stack([data[i:i + block_size] for i in ix])
     y = np.stack([data[i + 1:i + 1 + block_size] for i in ix])
