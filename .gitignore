@@ -21,3 +21,6 @@ glassbox_out/
 *.pth
 *.npz
 *.bin
+
+# corpus cache for experiments/char_vs_bpe.py
+experiments/data/
