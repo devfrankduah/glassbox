@@ -133,10 +133,12 @@ The backward passes are the chain rule written out. A few are worth a look:
   [docs/concepts/kv-cache.md](docs/concepts/kv-cache.md).
 
 In the dashboard, the Llama preset starts training at a loss near ln(vocab),
-the score of a uniform guess, while the GPT-2 preset starts higher. It did in
-all 10 seeds I tried, and it comes from initialization. The tied output
-projection reuses token embeddings drawn at scale 0.02, so the first logits sit
-near zero. The GPT-2 head starts at scale 1/sqrt(d_model).
+the score of a uniform guess, while the GPT-2 preset usually starts higher.
+Over model seeds 0 to 9, the Llama start stays within 0.06 of ln(vocab) every
+time, and the GPT-2 start is higher in 9 of the 10 (seed 4 is the exception).
+The difference comes from initialization. The tied output projection reuses
+token embeddings drawn at scale 0.02, so the first logits sit near zero. The
+GPT-2 head starts at scale 1/sqrt(d_model).
 
 ## Limitations
 

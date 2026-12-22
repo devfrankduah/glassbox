@@ -756,6 +756,28 @@ def test_rmsnorm_scale_property_and_no_recentering():
     assert np.allclose(ln_mean, 0.0, atol=1e-5)    # LayerNorm: centered to zero
 
 
+def test_readme_initial_loss_claim_across_ten_seeds():
+    # README: the dashboard's Llama preset starts near ln(vocab), a uniform
+    # guess, and the GPT-2 preset usually starts higher. Same first batch as
+    # the dashboard, model seeds 0 to 9.
+    import math
+    from glassbox.web import SAMPLE_TEXT
+    ds = CharDataset(SAMPLE_TEXT, block_size=32)
+    x, y = ds.get_batch(16, np.random.default_rng(0))
+
+    def first_loss(arch, seed):
+        model = GPT(vocab_size=ds.vocab_size, d_model=64, n_heads=4, n_layers=2,
+                    block_size=32, seed=seed, arch=arch)
+        return float(model.forward(x, y)[1])
+
+    llama = [first_loss("llama", s) for s in range(10)]
+    gpt2 = [first_loss("gpt2", s) for s in range(10)]
+    uniform = math.log(ds.vocab_size)
+    assert max(abs(l - uniform) for l in llama) < 0.06, llama
+    higher = [s for s in range(10) if gpt2[s] > llama[s]]
+    assert higher == [0, 1, 2, 3, 5, 6, 7, 8, 9], (llama, gpt2)
+
+
 if __name__ == "__main__":
     fns = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     passed = 0
