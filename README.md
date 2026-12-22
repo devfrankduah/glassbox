@@ -18,9 +18,9 @@ can read in one sitting.
 ```text
 $ python -m glassbox.demo
 ...
-loss: 3.576 -> 0.088
+loss: 3.576 -> 0.085
 BEFORE training: 'to be qwawfmwfn qnmsdfbgbbrdewwoldbwibntotahf '
-AFTER  training: 'to be or not to be that is the question whethe'
+AFTER  training: 'to be that is the question whether tis nobler '
 ```
 
 That's a two-layer model learning a short Shakespeare passage in about five
