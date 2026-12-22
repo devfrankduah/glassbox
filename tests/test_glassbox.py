@@ -874,6 +874,51 @@ def test_linear_probe_finds_a_linear_label_and_not_a_shuffled_one():
     separable = fit_linear_probe(train_x, (train_x[:, 0] > 3.0).astype(np.int64))
     assert np.all(np.isfinite(separable["w"]))                    # ridge keeps it finite
 
+
+def test_probe_experiment_helpers():
+    from experiments import probe_layers as pl
+    ids = np.arange(1000)
+    x, y = pl.held_out_windows(ids, 10, 5)
+    assert x.shape == y.shape == (5, 10) and np.array_equal(y, x + 1)
+    assert x[0, 0] == 0 and x[-1, 0] == 980                 # spread over the whole range
+    assert len(set(x[:, 0])) == 5 and np.all(np.diff(x[:, 0]) >= 10)   # no overlap
+    mapping = pl.control_task_mapping(10_000, 0.2, np.random.default_rng(0))
+    assert set(mapping) == {0, 1} and abs(mapping.mean() - 0.2) < 0.02
+    cur = np.array([0, 0, 0, 1, 1, 2])
+    lab = np.array([1, 1, 0, 0, 0, 1])
+    # character 0 -> 1 (2 of 3), 1 -> 0, 2 -> 1; character 3 unseen -> overall majority (1)
+    assert pl.lookup_accuracy(cur, lab, np.array([0, 1, 2, 3]), np.array([1, 0, 0, 1])) == 0.75
+    # a tie, for a seen character and for the overall fallback, goes to 1
+    assert pl.lookup_accuracy(np.array([4, 4]), np.array([1, 0]),
+                              np.array([4, 5]), np.array([1, 1])) == 1.0
+
+
+def test_probe_experiment_runs_end_to_end_on_a_small_text():
+    from experiments import probe_layers as pl
+    from glassbox.web import SAMPLE_TEXT
+    ds = CharDataset(SAMPLE_TEXT, pl.BLOCK)
+    ids = ds.data
+    half = len(ids) // 2
+    split = (pl.held_out_windows(ids[:half], pl.BLOCK, 20),
+             pl.held_out_windows(ids[half:], pl.BLOCK, 20))
+    out = pl.run_seed(ds, ids, split, seed=0, steps=5,
+                      model_kwargs=dict(d_model=16, n_heads=2, n_layers=2))
+    assert sorted(out) == ["control", "shuffled", "trained", "untrained"]
+    assert all(len(v) == 3 and all(0.0 <= a <= 1.0 for a in v) for v in out.values())
+    test_label = np.isin(split[1][1], pl.whitespace_ids(ds)).reshape(-1)
+    majority = max(test_label.mean(), 1 - test_label.mean())
+    assert all(a <= majority + 0.05 for a in out["shuffled"])  # nothing real to learn
+    assert "| embeddings |" in pl.table([out], 2) and "| after block 2 |" in pl.table([out], 2)
+    labels = pl.probe_labels(ds, split, np.random.default_rng(0))
+    real_fit, real_test = labels["whitespace"]
+    shuffled_fit, shuffled_test = labels["shuffled"]
+    assert np.array_equal(np.sort(shuffled_fit), np.sort(real_fit))   # same labels...
+    assert not np.array_equal(shuffled_fit, real_fit)                 # ...in another order
+    assert np.array_equal(shuffled_test, real_test)                   # scored on the real task
+    control_fit, _ = labels["control"]
+    chars = split[0][0].reshape(-1)
+    assert all(len(set(control_fit[chars == c])) == 1 for c in set(chars))  # one label per character
+
 if __name__ == "__main__":
     fns = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     passed = 0
