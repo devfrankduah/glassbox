@@ -30,7 +30,8 @@ from .optimizer import Adam
 from .data import BPEDataset, CharDataset, train, generate, generate_cached
 from .bpe import BPETokenizer
 from .gradcheck import run_all_checks, numerical_grad, rel_error
-from .interpret import attention_svg, summarize_head
+from .interpret import (attention_svg, summarize_head, residual_stream,
+                        fit_linear_probe, probe_predict)
 
 __version__ = "0.3.0"
 
@@ -43,4 +44,5 @@ __all__ = [
     "BPEDataset", "BPETokenizer", "CharDataset", "train", "generate", "generate_cached",
     "run_all_checks", "numerical_grad", "rel_error",
     "attention_svg", "summarize_head",
+    "residual_stream", "fit_linear_probe", "probe_predict",
 ]

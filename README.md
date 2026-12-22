@@ -78,6 +78,10 @@ the same text as `generate` for the same seed.
 encode. Pass `tokenizer=` to encode a held-out split with the training
 split's vocabulary.
 
+`residual_stream(model, idx)` returns the residual stream after the
+embeddings and after each block. `fit_linear_probe(features, labels)` fits
+logistic regression to it, and `probe_predict` scores new data.
+
 ## How the gradients are checked
 
 Each op saves what it needs on the forward pass and returns the input gradient
@@ -107,7 +111,7 @@ Each file holds one idea.
 | `data.py`       | character and BPE datasets, training loop, sampling with and without the cache   |
 | `bpe.py`        | byte-level BPE tokenizer, vendored from cleave (the source commit is in the file) |
 | `gradcheck.py`  | numerical gradients and the relative-error check                                 |
-| `interpret.py`  | attention heatmaps as SVG, and a plain-language read of each head                |
+| `interpret.py`  | attention heatmaps as SVG, a plain-language read of each head, the residual stream and linear probes |
 | `web.py`        | the dashboard: train with live loss over Server-Sent Events, generate, inspect   |
 | `demo.py`       | the whole pipeline in one run                                                    |
 

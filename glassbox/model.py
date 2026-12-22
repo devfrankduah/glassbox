@@ -333,8 +333,12 @@ class GPT:
         if self.pos_emb is not None:                   # GPT-2: add learned pos
             x = x + self.pos_emb[:T][None]
         # (Llama: positions are injected via RoPE inside attention, nothing here)
+        # the residual stream after the embeddings and after each block, for
+        # probes (interpret.residual_stream); these arrays are live anyway
+        self.residuals = [x]
         for blk in self.blocks:
             x = blk.forward(x)
+            self.residuals.append(x)
         x = self.ln_f.forward(x)
         self.x_final = x
         logits = self.head.forward(x, self._out_weight())   # (B,T,vocab)

@@ -838,6 +838,42 @@ def test_bpe_dataset_batches_are_shifted_windows_a_model_can_train_on():
     assert hist[-1] < 0.7 * hist[0]
 
 
+
+# --------------------------------------------------------------------------
+# Linear probes on the residual stream
+# --------------------------------------------------------------------------
+
+def test_residual_stream_has_one_state_per_depth_and_ends_at_the_logits():
+    from glassbox import residual_stream
+    x = np.random.default_rng(0).integers(0, 20, size=(3, 12))
+    for arch in ("gpt2", "llama"):
+        model = GPT(vocab_size=20, d_model=16, n_heads=2, n_layers=3, block_size=12,
+                    seed=1, arch=arch)
+        states = residual_stream(model, x)
+        assert len(states) == 4 and all(s.shape == (3, 12, 16) for s in states)
+        assert np.allclose(states[0], model.tok_emb[x]
+                           + (model.pos_emb[:12][None] if model.pos_emb is not None else 0))
+        logits, _ = model.forward(x)
+        head_in = model.ln_f.forward(states[-1])
+        assert np.allclose(head_in @ model._out_weight(), logits, atol=1e-5)
+
+
+def test_linear_probe_finds_a_linear_label_and_not_a_shuffled_one():
+    from glassbox import fit_linear_probe, probe_predict
+    rng = np.random.default_rng(0)
+    x = rng.standard_normal((4000, 8)) * np.arange(1, 9) + 3.0   # unscaled, off-centre
+    y = (x @ np.array([1, -2, 0, 0, 0.5, 0, 0, 0]) > 3.0).astype(np.int64)
+    train_x, test_x, train_y, test_y = x[:2000], x[2000:], y[:2000], y[2000:]
+    probe = fit_linear_probe(train_x, train_y)
+    assert (probe_predict(probe, test_x) == test_y).mean() > 0.98
+    again = fit_linear_probe(train_x, train_y)
+    assert np.array_equal(again["w"], probe["w"])                 # deterministic
+    shuffled = fit_linear_probe(train_x, rng.permutation(train_y))
+    majority = max(test_y.mean(), 1 - test_y.mean())
+    assert (probe_predict(shuffled, test_x) == test_y).mean() < majority + 0.03
+    separable = fit_linear_probe(train_x, (train_x[:, 0] > 3.0).astype(np.int64))
+    assert np.all(np.isfinite(separable["w"]))                    # ridge keeps it finite
+
 if __name__ == "__main__":
     fns = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     passed = 0

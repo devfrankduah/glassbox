@@ -139,3 +139,48 @@ def _short(t):
 def _esc(s):
     return (str(s).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
             .replace('"', "&quot;"))
+
+
+# --------------------------------------------------------------------------
+# Linear probes on the residual stream
+# --------------------------------------------------------------------------
+
+def residual_stream(model, idx):
+    """The residual stream for token ids idx of shape (B, T): after the
+    embeddings, then after each block. Returns n_layers + 1 arrays of shape
+    (B, T, d_model); the last one, through the final norm and the head, gives
+    forward()'s logits."""
+    model.forward(idx)
+    return list(model.residuals)
+
+
+def fit_linear_probe(features, labels, l2=1e-3, max_iters=50):
+    """Logistic regression fitted by Newton's method: a linear probe.
+
+    features is (N, D), labels is (N,) of 0 and 1. Features are standardized
+    with this training set's mean and spread, and the probe keeps them so it
+    can score new data the same way. l2 is a ridge penalty per example (the
+    bias isn't penalized); it keeps the fit finite when the classes separate.
+    Returns {"w", "b", "mean", "std"}."""
+    x = np.asarray(features, dtype=np.float64)
+    y = np.asarray(labels, dtype=np.float64)
+    mean, std = x.mean(axis=0), x.std(axis=0) + 1e-8
+    z = np.hstack([(x - mean) / std, np.ones((len(x), 1))])
+    reg = l2 * len(y) * np.eye(z.shape[1])
+    reg[-1, -1] = 0.0
+    w = np.zeros(z.shape[1])
+    for _ in range(max_iters):
+        p = 1.0 / (1.0 + np.exp(-np.clip(z @ w, -50, 50)))
+        grad = z.T @ (p - y) + reg @ w
+        hess = (z * (p * (1 - p))[:, None]).T @ z + reg
+        step = np.linalg.solve(hess, grad)
+        w -= step
+        if np.max(np.abs(step)) < 1e-9:
+            break
+    return {"w": w[:-1], "b": float(w[-1]), "mean": mean, "std": std}
+
+
+def probe_predict(probe, features):
+    """0/1 predictions of a probe from fit_linear_probe."""
+    x = np.asarray(features, dtype=np.float64)
+    return (((x - probe["mean"]) / probe["std"]) @ probe["w"] + probe["b"] > 0).astype(np.int64)
