@@ -21,6 +21,8 @@ same choice as the rest of the project.
 
 from __future__ import annotations
 
+import warnings
+
 import numpy as np
 
 
@@ -161,7 +163,9 @@ def fit_linear_probe(features, labels, l2=1e-3, max_iters=50):
     with this training set's mean and spread, and the probe keeps them so it
     can score new data the same way. l2 is a ridge penalty per example (the
     bias isn't penalized); it keeps the fit finite when the classes separate.
-    Returns {"w", "b", "mean", "std"}."""
+    Stopping on a tiny step means the fit reached the optimum, since the
+    penalized loss is strictly convex; running out of max_iters instead
+    raises a RuntimeWarning. Returns {"w", "b", "mean", "std"}."""
     x = np.asarray(features, dtype=np.float64)
     y = np.asarray(labels, dtype=np.float64)
     mean, std = x.mean(axis=0), x.std(axis=0) + 1e-8
@@ -177,6 +181,10 @@ def fit_linear_probe(features, labels, l2=1e-3, max_iters=50):
         w -= step
         if np.max(np.abs(step)) < 1e-9:
             break
+    else:
+        # an unsettled fit would otherwise be scored as if it were the layer's answer
+        warnings.warn(f"fit_linear_probe did not converge in {max_iters} Newton steps, "
+                      "so the probe may be far from the best fit", RuntimeWarning, stacklevel=2)
     return {"w": w[:-1], "b": float(w[-1]), "mean": mean, "std": std}
 
 

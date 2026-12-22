@@ -9,6 +9,7 @@ Run:  python -m pytest tests/ -q     (or: python tests/test_glassbox.py)
 
 import os
 import sys
+import warnings
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 
@@ -873,6 +874,13 @@ def test_linear_probe_finds_a_linear_label_and_not_a_shuffled_one():
     assert (probe_predict(shuffled, test_x) == test_y).mean() < majority + 0.03
     separable = fit_linear_probe(train_x, (train_x[:, 0] > 3.0).astype(np.int64))
     assert np.all(np.isfinite(separable["w"]))                    # ridge keeps it finite
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")                            # a converged fit is quiet
+        fit_linear_probe(train_x, train_y)
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        fit_linear_probe(train_x, train_y, max_iters=1)           # one step can't settle
+    assert [w.category for w in caught] == [RuntimeWarning]
 
 
 def test_probe_experiment_helpers():
