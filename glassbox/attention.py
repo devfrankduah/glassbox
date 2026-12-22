@@ -28,6 +28,8 @@ looked at.
 
 from __future__ import annotations
 
+import math
+
 import numpy as np
 
 from .tensor_ops import Matmul, Softmax
@@ -75,8 +77,9 @@ class SelfAttentionHead:
             self.q = self.rope.apply(self.q)
             self.k = self.rope.apply(self.k)
 
-        # attention scores, scaled
-        self.scale = 1.0 / np.sqrt(self.head_dim)
+        # attention scores, scaled (math.sqrt keeps the scale a Python float,
+        # so it can't promote float32 scores to float64; see GELU._c)
+        self.scale = 1.0 / math.sqrt(self.head_dim)
         scores = (self.q @ self.k.transpose(0, 2, 1)) * self.scale   # (B,T,T)
 
         # causal mask: future positions -> -inf so softmax zeroes them
@@ -162,7 +165,7 @@ class SelfAttentionHead:
 
         # attend: new query against all cached keys (no mask needed -- the cache
         # only contains past positions by construction)
-        scale = 1.0 / np.sqrt(self.head_dim)
+        scale = 1.0 / math.sqrt(self.head_dim)
         scores = (q @ self._k_cache.transpose(0, 2, 1)) * scale   # (B,1,t)
         z = scores - scores.max(axis=-1, keepdims=True)
         att = np.exp(z); att /= att.sum(axis=-1, keepdims=True)
@@ -320,7 +323,7 @@ class GroupedQueryAttention:
         self.k_rep = np.repeat(k, self.group, axis=1)   # (B,H,T,hd)
         self.v_rep = np.repeat(v, self.group, axis=1)
 
-        self.scale = 1.0 / np.sqrt(self.hd)
+        self.scale = 1.0 / math.sqrt(self.hd)
         scores = (q @ self.k_rep.transpose(0, 1, 3, 2)) * self.scale   # (B,H,T,T)
         self.mask = causal_mask(T)
         scores = np.where(self.mask[None, None], scores, -1e9)
@@ -425,7 +428,7 @@ class GroupedQueryAttention:
         v_rep = np.repeat(self._v_cache, self.group, axis=1)
 
         # no mask: the cache only ever holds past and current positions
-        scale = 1.0 / np.sqrt(self.hd)
+        scale = 1.0 / math.sqrt(self.hd)
         scores = (q @ k_rep.transpose(0, 1, 3, 2)) * scale         # (B,H,1,t)
         z = scores - scores.max(axis=-1, keepdims=True)
         att = np.exp(z); att /= att.sum(axis=-1, keepdims=True)

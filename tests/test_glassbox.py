@@ -413,11 +413,40 @@ def test_gqa_kv_cache_shrinks_by_head_ratio():
                     assert blk.attn._v_cache.shape == (1, n_kv, block, hd)
             m.reset_cache()
             assert m.kv_cache_nbytes() == 0
-        # Compared as ratios, not fixed byte counts: the activations' dtype after
-        # the first layer depends on the NumPy version, the same way in every
-        # setting, so the ratio holds on every CI job.
+        # 2 (keys and values) x layers x KV heads x positions x head_dim, at
+        # 4 bytes a float32. Exact because the cache stays float32 on every
+        # NumPy version (test_float32_model_stays_float32).
+        for name, n_kv in _KV_SETTINGS:
+            assert nbytes[name] == 2 * n_layers * n_kv * block * hd * 4, (arch, name)
         assert nbytes["MHA"] / nbytes["GQA"] == n_heads / 2
         assert nbytes["MHA"] / nbytes["MQA"] == n_heads / 1
+
+
+def test_float32_model_stays_float32():
+    # The weights are float32, so every activation, gradient and cache entry
+    # should be too. Under NumPy 2 a NumPy float64 scalar (np.sqrt(...) or
+    # np.float64) multiplied into a float32 array promotes the whole array to
+    # float64; NumPy 1 kept it float32. One such constant anywhere silently
+    # doubles memory and makes results depend on the NumPy version.
+    from glassbox.data import generate_cached
+    ds = CharDataset(("to be or not to be ") * 10, block_size=16)
+    rng = np.random.default_rng(0)
+    for arch, n_kv in (("gpt2", None), ("llama", None), ("llama", 2), ("gpt2", 1)):
+        m = GPT(vocab_size=ds.vocab_size, d_model=32, n_heads=4, n_layers=2,
+                block_size=16, seed=0, arch=arch, n_kv_heads=n_kv)
+        x, y = ds.get_batch(4, rng)
+        logits, loss = m.forward(x, y)
+        assert logits.dtype == np.float32, (arch, n_kv, logits.dtype)
+        assert np.asarray(loss).dtype == np.float32, (arch, n_kv)
+        m.backward()
+        bad = [p.shape for p, g in m.params_and_grads()
+               if p.dtype != np.float32 or g.dtype != np.float32]
+        assert not bad, (arch, n_kv, bad)
+        generate_cached(m, ds, "to be ", 8, seed=0)
+        for blk in m.blocks:
+            caches = ([blk.attn._k_cache, blk.attn._v_cache] if n_kv
+                      else [c for h in blk.attn.heads for c in (h._k_cache, h._v_cache)])
+            assert all(c.dtype == np.float32 for c in caches), (arch, n_kv)
 
 def test_swiglu_sigmoid_no_overflow():
     # regression: the sigmoid must not overflow on large-magnitude inputs

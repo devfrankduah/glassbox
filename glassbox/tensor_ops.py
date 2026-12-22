@@ -28,6 +28,8 @@ Shapes use (B, T, C): batch, time/sequence position, channels/features.
 
 from __future__ import annotations
 
+import math
+
 import numpy as np
 
 
@@ -145,7 +147,9 @@ class GELU:
     signal you know what modern transformers actually use.
     """
 
-    _c = np.sqrt(2.0 / np.pi)
+    # A Python float, not np.sqrt(...): under NumPy 2 a NumPy float64 scalar
+    # would promote every float32 activation it touches to float64.
+    _c = math.sqrt(2.0 / math.pi)
 
     def forward(self, x):
         self.x = x
