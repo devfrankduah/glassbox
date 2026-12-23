@@ -45,19 +45,24 @@ def test_attention_input_gradient():
     assert rel_error(dx, numerical_grad(f, x.copy())) < 1e-4
 
 def test_full_model_gradient():
+    # Wout's gradient only needs the last layer's backward. The token and
+    # position embeddings sit below every block, so theirs match only if every
+    # backward in between is right.
     rng = np.random.default_rng(0)
     V, B, T = 7, 2, 5
     m = _float64_model(V, T)
     idx = rng.integers(0, V, size=(B, T))
     tgt = rng.integers(0, V, size=(B, T))
-    def f(WW):
-        m.Wout = WW
-        _, l = m.forward(idx, tgt)
-        return float(l)
-    m.forward(idx, tgt); m.backward()
-    num = numerical_grad(f, m.Wout.copy())
-    m.forward(idx, tgt); m.backward()
-    assert rel_error(m.dWout, num) < 1e-4
+    for name, grad in (("Wout", "dWout"), ("tok_emb", "dtok"), ("pos_emb", "dpos")):
+        original = getattr(m, name).copy()
+        def f(WW):
+            setattr(m, name, WW)
+            _, l = m.forward(idx, tgt)
+            return float(l)
+        num = numerical_grad(f, original.copy())
+        setattr(m, name, original)
+        m.forward(idx, tgt); m.backward()
+        assert rel_error(getattr(m, grad), num) < 1e-4, name
 
 
 # ---------------------------------------------------------------------------
@@ -247,7 +252,7 @@ def test_full_model_gradient_llama():
         m.tok_emb = TT
         _, l = m.forward(idx, tgt); return float(l)
     m.forward(idx, tgt); m.backward()
-    assert rel_error(m.dtok, numerical_grad(f_tok, m.tok_emb.copy())) < 1e-3
+    assert rel_error(m.dtok, numerical_grad(f_tok, m.tok_emb.copy())) < 1e-4
 
 
 

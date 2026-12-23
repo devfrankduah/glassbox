@@ -93,9 +93,12 @@ below 1e-4.
 - `python -m glassbox.gradcheck` covers the primitives: matmul (input and
   weight), softmax, LayerNorm (input, gain and bias), GELU, and the fused
   softmax cross-entropy. Their relative errors fall between 8e-11 and 1.5e-8.
-- The test suite adds RMSNorm, RoPE, SwiGLU, single-head attention,
-  grouped-query attention, and both full models end to end. The largest error
-  there is about 8e-7, on the full Llama-style model.
+- The test suite adds RMSNorm, RoPE, SwiGLU, multi-head attention,
+  grouped-query attention, and both full models end to end. The GPT-2-style
+  model's token and position embeddings and the Llama-style model's tied
+  token embedding sit below every block, so their gradients match only if
+  every backward in between does. The largest error there is about 1e-5, on
+  the GPT-2-style token embeddings.
 
 ## What's inside
 
