@@ -92,7 +92,7 @@ below 1e-4.
 
 - `python -m glassbox.gradcheck` covers the primitives: matmul (input and
   weight), softmax, LayerNorm (input, gain and bias), GELU, and the fused
-  softmax cross-entropy. Their relative errors fall between 8e-11 and 1.5e-8.
+  softmax cross-entropy. Their relative errors fall between 8e-11 and 1.4e-8.
 - The test suite adds RMSNorm, RoPE, SwiGLU, multi-head attention,
   grouped-query attention, and both full models end to end. The GPT-2-style
   model's token and position embeddings and the Llama-style model's tied
@@ -124,21 +124,27 @@ with them. They download Tiny Shakespeare, so CI doesn't rerun them.
 
 ## What's inside
 
-Each file holds one idea.
+Each file in `glassbox/` holds one idea.
 
-| File            | What it does                                                                     |
-| --------------- | -------------------------------------------------------------------------------- |
-| `tensor_ops.py` | matmul, bias, softmax, LayerNorm, RMSNorm, GELU and cross-entropy, with backward |
-| `rope.py`       | rotary position embeddings                                                       |
-| `attention.py`  | causal self-attention, multi-head and grouped-query attention, the KV cache      |
-| `model.py`      | pre-norm residual blocks, GELU and SwiGLU feed-forwards, weight tying, `GPT`     |
-| `optimizer.py`  | Adam with bias correction                                                        |
-| `data.py`       | character and BPE datasets, training loop, sampling with and without the cache   |
-| `bpe.py`        | byte-level BPE tokenizer, vendored from cleave (the source commit is in the file) |
-| `gradcheck.py`  | numerical gradients and the relative-error check                                 |
-| `interpret.py`  | attention heatmaps as SVG, a plain-language read of each head, the residual stream and linear probes |
-| `web.py`        | the dashboard: train with live loss over Server-Sent Events, generate, inspect   |
-| `demo.py`       | the whole pipeline in one run                                                    |
+| File                                   | What it does                                                                                         |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `glassbox/tensor_ops.py`               | matmul, bias, softmax, LayerNorm, RMSNorm, GELU and cross-entropy, with backward                     |
+| `glassbox/rope.py`                     | rotary position embeddings                                                                           |
+| `glassbox/attention.py`                | causal self-attention, multi-head and grouped-query attention, the KV cache                          |
+| `glassbox/model.py`                    | pre-norm residual blocks, GELU and SwiGLU feed-forwards, weight tying, `GPT`                         |
+| `glassbox/optimizer.py`                | Adam with bias correction                                                                            |
+| `glassbox/data.py`                     | character and BPE datasets, training loop, sampling with and without the cache                       |
+| `glassbox/bpe.py`                      | byte-level BPE tokenizer, vendored from cleave (the source commit is in the file)                    |
+| `glassbox/gradcheck.py`                | numerical gradients and the relative-error check                                                     |
+| `glassbox/interpret.py`                | attention heatmaps as SVG, a plain-language read of each head, the residual stream and linear probes |
+| `glassbox/web.py`                      | the dashboard: train with live loss over Server-Sent Events, generate, inspect                       |
+| `glassbox/demo.py`                     | the whole pipeline in one run                                                                        |
+| `experiments/char_vs_bpe.py`           | the characters-or-BPE comparison below                                                               |
+| `experiments/probe_layers.py`          | the linear-probe experiment below                                                                    |
+| `docs/concepts/kv-cache.md`            | how the KV cache works, and what grouped-query attention saves                                       |
+| `notebooks/train_glassbox_colab.ipynb` | the same code on Colab, with a larger model and more data                                            |
+| `tests/test_glassbox.py`               | every test the claims table names, and more; runs with or without pytest                             |
+| `Makefile`                             | `make gradcheck`, `make demo`, `make test` and `make web`                                            |
 
 ## Derivations worth reading
 
@@ -170,7 +176,8 @@ The backward passes are the chain rule written out. A few are worth a look:
 In the dashboard, the Llama preset starts training at a loss near ln(vocab),
 the score of a uniform guess, while the GPT-2 preset usually starts higher.
 Over model seeds 0 to 9, the Llama start stays within 0.06 of ln(vocab) every
-time, and the GPT-2 start is higher in 9 of the 10 (seed 4 is the exception).
+time, and the GPT-2 start is above the Llama start in 9 of the 10 (seed 4 is
+the exception).
 The difference comes from initialization. The tied output projection reuses
 token embeddings drawn at scale 0.02, so the first logits sit near zero. The
 GPT-2 head starts at scale 1/sqrt(d_model).
@@ -183,8 +190,9 @@ characters and once on BPE tokens with a 512-token vocabulary learned from
 that 90% only. Steps (2,000), batch size, learning rate and seed are the same.
 Both are scored on the last 10% in bits per character: total held-out
 cross-entropy in bits over the characters it covers. Loss per token can't be
-compared, since a BPE token covers about 1.9 characters here. Three seeds
-each:
+compared, since a BPE token covers about 1.9 characters of the held-out
+text (and 2.0 of the training text, which sets the context and text-read
+columns). Three seeds each:
 
 | Tokens | Steps | Block, in tokens | Context, about | Text read in training, about | Parameters | Held-out bits per char (mean) | Range over seeds |
 | ------ | ----: | ---------------: | -------------: | ---------------------------: | ---------: | ----------------------------: | ---------------: |
@@ -199,8 +207,8 @@ both context and text read (first two rows), BPE is 0.15 bits per character
 better. Matched on text read, with its longer context left in (last two
 rows), it's 0.09 better. The seed ranges don't overlap in either pair.
 
-What this doesn't settle: the BPE models have about 55,000 more parameters,
-all in the embedding and output layers. It's also one corpus, one small
+What this doesn't settle: the BPE models have 55,000 to 57,000 more
+parameters, all in the embedding and output layers. It's also one corpus, one small
 model and short training. Around 2.5 bits per character is far from what a
 well-trained model reaches, and the gap could change with longer training.
 The script downloads Tiny Shakespeare (1.1 MB) once, checks its SHA-256, and
