@@ -44,25 +44,27 @@ def test_attention_input_gradient():
     mha.forward(x); dx = mha.backward(w)
     assert rel_error(dx, numerical_grad(f, x.copy())) < 1e-4
 
+def _check_every_weight(m, idx, tgt):
+    # An embedding's gradient passes through every block's input gradient but
+    # never through a weight gradient like dWq or dgamma, so each weight the
+    # optimizer updates gets its own numerical check.
+    def loss(_): return float(m.forward(idx, tgt)[1])
+    m.forward(idx, tgt); m.backward()
+    analytic = [(p, g.copy()) for p, g in m.params_and_grads()]
+    for i, (p, g) in enumerate(analytic):
+        assert p.dtype == np.float64, (i, p.shape)
+        assert rel_error(g, numerical_grad(loss, p)) < 1e-4, (i, p.shape)
+    return len(analytic)
+
 def test_full_model_gradient():
-    # Wout's gradient only needs the last layer's backward. The token and
-    # position embeddings sit below every block, so theirs match only if every
-    # backward in between is right.
     rng = np.random.default_rng(0)
     V, B, T = 7, 2, 5
     m = _float64_model(V, T)
     idx = rng.integers(0, V, size=(B, T))
     tgt = rng.integers(0, V, size=(B, T))
-    for name, grad in (("Wout", "dWout"), ("tok_emb", "dtok"), ("pos_emb", "dpos")):
-        original = getattr(m, name).copy()
-        def f(WW):
-            setattr(m, name, WW)
-            _, l = m.forward(idx, tgt)
-            return float(l)
-        num = numerical_grad(f, original.copy())
-        setattr(m, name, original)
-        m.forward(idx, tgt); m.backward()
-        assert rel_error(getattr(m, grad), num) < 1e-4, name
+    # embeddings, Wout and ln_f's gain and bias, then per block: ln1's gain and
+    # bias, Wo, Wq/Wk/Wv for each of 2 heads, ln2's gain and bias, W1/b1/W2/b2
+    assert _check_every_weight(m, idx, tgt) == 5 + 2 * (2 + 1 + 2 * 3 + 2 + 4)
 
 
 # ---------------------------------------------------------------------------
@@ -252,11 +254,9 @@ def test_full_model_gradient_llama():
         b.ff.Wg = c(b.ff.Wg); b.ff.Wu = c(b.ff.Wu); b.ff.Wd = c(b.ff.Wd)
     idx = rng.integers(0, V, size=(B, T))
     tgt = rng.integers(0, V, size=(B, T))
-    def f_tok(TT):
-        m.tok_emb = TT
-        _, l = m.forward(idx, tgt); return float(l)
-    m.forward(idx, tgt); m.backward()
-    assert rel_error(m.dtok, numerical_grad(f_tok, m.tok_emb.copy())) < 1e-4
+    # the tied embedding and ln_f's gain, then per block: ln1's gain, Wo,
+    # Wq/Wk/Wv for each of 2 heads, ln2's gain, Wg/Wu/Wd
+    assert _check_every_weight(m, idx, tgt) == 2 + 2 * (1 + 1 + 2 * 3 + 1 + 3)
 
 
 

@@ -93,12 +93,15 @@ below 1e-4.
 - `python -m glassbox.gradcheck` covers the primitives: matmul (input and
   weight), softmax, LayerNorm (input, gain and bias), GELU, and the fused
   softmax cross-entropy. Their relative errors fall between 8e-11 and 1.4e-8.
-- The test suite adds RMSNorm, RoPE, SwiGLU, multi-head attention,
-  grouped-query attention, and both full models end to end. The GPT-2-style
-  model's token and position embeddings and the Llama-style model's tied
-  token embedding sit below every block, so their gradients match only if
-  every backward in between does. The largest error there is about 1e-5, on
-  the GPT-2-style token embeddings.
+- The test suite adds input gradients for RMSNorm, RoPE, SwiGLU, multi-head
+  attention and grouped-query attention, plus RMSNorm's gain and the key
+  weight that grouped-query heads share. Then it checks both full models end
+  to end, on every weight the optimizer updates: 35 arrays in the
+  GPT-2-style model and 26 in the Llama-style one. That covers the
+  embeddings, each norm's gain (and bias, in GPT-2), each head's query, key
+  and value weights, the attention output projection and the feed-forward
+  weights. The largest error is about 1.5e-5, on the gate weight of the
+  Llama-style model's second SwiGLU layer.
 
 ## The test behind each claim
 
@@ -107,7 +110,7 @@ All tests are in `tests/test_glassbox.py`.
 | Claim | Test |
 | ----- | ---- |
 | Each primitive's backward matches a numerical gradient: matmul, softmax, LayerNorm, GELU and the fused softmax cross-entropy | `test_all_primitive_gradients_pass` |
-| So do RMSNorm, RoPE, SwiGLU, multi-head and grouped-query attention, and both full models down to their embeddings | `test_rmsnorm_gradient`, `test_rope_gradient_and_norm_preserving`, `test_swiglu_gradient`, `test_attention_input_gradient`, `test_gqa_gradient`, `test_gqa_shared_kv_weight_gradient`, `test_full_model_gradient`, `test_full_model_gradient_llama` |
+| So do RMSNorm, RoPE, SwiGLU, multi-head and grouped-query attention, and every weight in both full models: the embeddings, the norms, each head's query, key and value, the output projection and the feed-forward layer | `test_rmsnorm_gradient`, `test_rope_gradient_and_norm_preserving`, `test_swiglu_gradient`, `test_attention_input_gradient`, `test_gqa_gradient`, `test_gqa_shared_kv_weight_gradient`, `test_full_model_gradient`, `test_full_model_gradient_llama` |
 | The causal mask is lower-triangular, and each row of attention is a distribution over earlier positions | `test_causal_mask_is_lower_triangular`, `test_attention_weights_are_causal_and_normalized` |
 | RoPE keeps vector lengths, and a query-key dot product depends only on the distance between them | `test_rope_gradient_and_norm_preserving`, `test_rope_dot_product_depends_only_on_relative_position` |
 | The Llama preset uses RMSNorm, RoPE, SwiGLU and a tied output projection, and both presets learn | `test_llama_arch_learns`, `test_weight_tying_shares_embedding`, `test_model_actually_learns` |
