@@ -171,8 +171,12 @@ def test_rmsnorm_gradient():
     def f(xx):
         m = RMSNorm(8); m.gamma = rms.gamma
         return float(np.sum(m.forward(xx) * w))
+    def f_gain(gg):
+        m = RMSNorm(8); m.gamma = gg
+        return float(np.sum(m.forward(x) * w))
     rms.forward(x); dx, dg = rms.backward(w)
     assert rel_error(dx, numerical_grad(f, x.copy())) < 1e-4
+    assert rel_error(dg, numerical_grad(f_gain, rms.gamma.copy())) < 1e-4
 
 def test_rope_gradient_and_norm_preserving():
     from glassbox.rope import RoPE
