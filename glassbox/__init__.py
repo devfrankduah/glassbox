@@ -11,12 +11,13 @@ visualized to show what each head learned.
 Quick start:
 
     from glassbox import GPT, CharDataset, train, generate
-    ds = CharDataset(open("input.txt").read(), block_size=32)
+    text = "to be or not to be that is the question " * 40
+    ds = CharDataset(text, block_size=32)
     # GPT-2 style:  arch="gpt2"  |  modern Llama style:  arch="llama"
     model = GPT(vocab_size=ds.vocab_size, d_model=64, n_heads=4, n_layers=2,
                 block_size=32, arch="llama")
     train(model, ds, steps=300)
-    print(generate(model, ds, "The ", 200))
+    print(generate(model, ds, text[:8], 200))   # a prompt from the text's own characters
 
 Prove the gradients are correct:  from glassbox import run_all_checks; run_all_checks()
 Explore in the browser:           python -m glassbox.web
