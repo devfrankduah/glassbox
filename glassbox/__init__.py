@@ -29,7 +29,6 @@ from .model import GPT, Block, FeedForward, SwiGLU
 from .optimizer import Adam
 from .data import BPEDataset, CharDataset, train, generate, generate_cached
 from .bpe import BPETokenizer
-from .gradcheck import run_all_checks, numerical_grad, rel_error
 from .interpret import (attention_svg, summarize_head, residual_stream,
                         fit_linear_probe, probe_predict)
 
@@ -46,3 +45,13 @@ __all__ = [
     "attention_svg", "summarize_head",
     "residual_stream", "fit_linear_probe", "probe_predict",
 ]
+
+
+def __getattr__(name: str):
+    # The gradient checker's names load on first use. Importing them above would
+    # load glassbox.gradcheck before `python -m glassbox.gradcheck` runs it, and
+    # Python warns about that on every run.
+    if name in ("run_all_checks", "numerical_grad", "rel_error"):
+        from . import gradcheck
+        return getattr(gradcheck, name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

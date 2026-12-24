@@ -8,13 +8,16 @@ Run:  python -m pytest tests/ -q     (or: python tests/test_glassbox.py)
 """
 
 import os
+import subprocess
 import sys
 import warnings
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+sys.path.insert(0, ROOT)
 
 import numpy as np
 
+import glassbox
 from glassbox.tensor_ops import Matmul, Softmax, LayerNorm, GELU, CrossEntropy
 from glassbox.attention import MultiHeadAttention, causal_mask
 from glassbox.model import GPT
@@ -27,6 +30,15 @@ from glassbox.interpret import attention_svg, summarize_head
 # ---------------------------------------------------------------------------
 # Gradient checks (the core correctness guarantee)
 # ---------------------------------------------------------------------------
+
+def test_gradcheck_command_passes_without_python_warnings():
+    proc = subprocess.run([sys.executable, "-m", "glassbox.gradcheck"], cwd=ROOT,
+                          capture_output=True, text=True, timeout=60)
+    assert proc.returncode == 0 and "ALL GRADIENT CHECKS PASSED" in proc.stdout
+    assert "Warning" not in proc.stderr
+    assert glassbox.numerical_grad is numerical_grad and glassbox.rel_error is rel_error
+    assert glassbox.run_all_checks is run_all_checks
+    assert not hasattr(glassbox, "no_such_name")
 
 def test_all_primitive_gradients_pass():
     assert run_all_checks(seed=0) is True
