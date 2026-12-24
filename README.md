@@ -30,25 +30,34 @@ a hand-written Adam.
 ## Quick start
 
 Glassbox needs Python 3.11 or newer and NumPy. Check with
-`python3 --version`: the `python3` that comes with Apple's developer tools is
-3.9. The virtual environment makes `python` mean the Python you created it with,
-and Homebrew's Python won't let `pip` install packages without one.
+`python3 --version`. The `python3` that comes with Apple's developer tools is
+3.9; get a newer one from [python.org](https://www.python.org/downloads/) or
+with `brew install python`, then open a new terminal. On Debian and Ubuntu you
+also need the `python3-venv` package.
 
 ```bash
 git clone https://github.com/devfrankduah/glassbox.git
 cd glassbox
 python3 -m venv .venv
-source .venv/bin/activate       # on Windows: .venv\Scripts\activate
+source .venv/bin/activate
 pip install numpy pytest
-
-python -m glassbox.demo         # gradient check, train, generate, write attention SVGs
-python -m glassbox.gradcheck    # each primitive's backward against a numerical gradient
-python -m glassbox.web          # local dashboard at http://localhost:8000 (or pass --port)
-python -m pytest tests/ -q      # the full test suite
+python -m glassbox.demo
 ```
 
-Run everything from the repo root. There's nothing to build. The demo writes
-its heatmaps to `glassbox_out/`.
+On Windows, use `py` instead of `python3`, and `.venv\Scripts\activate`
+instead of the `source` line. Once the virtual environment is active, `python`
+means the Python you created it with, and `pip` installs into it. (Homebrew's
+Python won't let `pip` install packages outside one.)
+
+The demo checks the gradients, trains, generates text, and writes attention
+heatmaps to `glassbox_out/`. There's nothing to build. The other commands also
+run from the repo root:
+
+| Command | What it does |
+| ------- | ------------ |
+| `python -m glassbox.gradcheck` | checks each primitive's backward against a numerical gradient |
+| `python -m glassbox.web` | serves a local dashboard at http://localhost:8000 (change the port with `--port`) |
+| `python -m pytest tests -q` | runs the full test suite |
 
 ## Use it as a library
 
