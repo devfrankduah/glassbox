@@ -29,14 +29,21 @@ a hand-written Adam.
 
 ## Quick start
 
+Glassbox needs Python 3.11 or newer and NumPy. Check with
+`python3 --version`: the `python3` that comes with Apple's developer tools is
+3.9. The virtual environment makes `python` mean the Python you created it with,
+and Homebrew's Python won't let `pip` install packages without one.
+
 ```bash
 git clone https://github.com/devfrankduah/glassbox.git
 cd glassbox
+python3 -m venv .venv
+source .venv/bin/activate       # on Windows: .venv\Scripts\activate
 pip install numpy pytest
 
 python -m glassbox.demo         # gradient check, train, generate, write attention SVGs
 python -m glassbox.gradcheck    # each primitive's backward against a numerical gradient
-python -m glassbox.web          # local dashboard at http://localhost:8000
+python -m glassbox.web          # local dashboard at http://localhost:8000 (or pass --port)
 python -m pytest tests/ -q      # the full test suite
 ```
 
