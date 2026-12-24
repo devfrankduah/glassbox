@@ -221,8 +221,8 @@ What this doesn't settle: the BPE models have 55,000 to 57,000 more
 parameters, all in the embedding and output layers. It's also one corpus,
 one small model and short training. Around 2.5 bits per character is far
 from what a well-trained model reaches, and the gap could change with
-longer training. The script downloads Tiny Shakespeare (1.1 MB) once, checks its SHA-256, and
-takes about 12 minutes on two CPU threads.
+longer training. The script downloads Tiny Shakespeare (1.1 MB) once,
+checks its SHA-256, and takes about 12 minutes on two CPU threads.
 
 ## What does a linear probe read from each layer?
 
