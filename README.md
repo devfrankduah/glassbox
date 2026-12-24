@@ -290,6 +290,14 @@ behave differently.
 - Multi-head attention as one batched tensor op. It's a per-head loop today,
   for readability; grouped-query attention already batches.
 
+## Related repos
+
+- [cleave](https://github.com/devfrankduah/cleave): the byte-level BPE
+  tokenizer that `glassbox/bpe.py` is a copy of, with its own docs and a
+  browser version.
+- [forge](https://github.com/devfrankduah/forge): LoRA, DoRA and int8
+  fine-tuning in NumPy, on an earlier copy of this transformer.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
