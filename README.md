@@ -55,7 +55,7 @@ its heatmaps to `glassbox_out/`.
 ```python
 from glassbox import GPT, CharDataset, train, generate
 
-text = open("input.txt").read()
+text = "to be or not to be that is the question " * 40   # or open("yours.txt").read()
 ds = CharDataset(text, block_size=32)
 model = GPT(vocab_size=ds.vocab_size, d_model=64, n_heads=4, n_layers=2,
             block_size=32, arch="llama")

@@ -40,6 +40,12 @@ def test_gradcheck_command_passes_without_python_warnings():
     assert glassbox.run_all_checks is run_all_checks
     assert not hasattr(glassbox, "no_such_name")
 
+def test_readme_library_example_runs_as_pasted():
+    with open(os.path.join(ROOT, "README.md"), encoding="utf-8") as f:
+        example = f.read().split("```python\n")[1].split("```")[0]
+    assert "steps=300" in example
+    exec(compile(example.replace("steps=300", "steps=2"), "README.md", "exec"), {})
+
 def test_all_primitive_gradients_pass():
     assert run_all_checks(seed=0) is True
 
