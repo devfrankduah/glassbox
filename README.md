@@ -44,10 +44,11 @@ pip install numpy pytest
 python -m glassbox.demo
 ```
 
-On Windows, use `py` instead of `python3`, and `.venv\Scripts\activate`
-instead of the `source` line. Once the virtual environment is active, `python`
-means the Python you created it with, and `pip` installs into it. (Homebrew's
-Python won't let `pip` install packages outside one.)
+On Windows, use Command Prompt, with `py` instead of `python3` and
+`.venv\Scripts\activate` instead of the `source` line. (PowerShell blocks that
+script by default.) Once the virtual environment is active, `python` means the
+Python you created it with, and `pip` installs into it. (Homebrew's Python
+won't let `pip` install packages outside one.)
 
 The demo checks the gradients, trains, generates text, and writes attention
 heatmaps to `glassbox_out/`. There's nothing to build. The other commands also
