@@ -56,7 +56,7 @@ run from the repo root:
 
 | Command | What it does |
 | ------- | ------------ |
-| `python -m glassbox.gradcheck` | checks each primitive's backward against a numerical gradient |
+| `python -m glassbox.gradcheck` | checks each primitive's backward against a numerical gradient, and exits with 1 if any is wrong |
 | `python -m glassbox.web` | serves a local dashboard at http://localhost:8000 (change the port with `--port`) |
 | `python -m pytest tests -q` | runs the full test suite |
 

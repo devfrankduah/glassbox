@@ -20,6 +20,8 @@ a well-defined thing to differentiate.
 
 from __future__ import annotations
 
+import sys
+
 import numpy as np
 
 
@@ -134,4 +136,4 @@ def run_all_checks(seed=0):
 
 
 if __name__ == "__main__":
-    run_all_checks()
+    sys.exit(0 if run_all_checks() else 1)

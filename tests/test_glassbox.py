@@ -40,6 +40,17 @@ def test_gradcheck_command_passes_without_python_warnings():
     assert glassbox.run_all_checks is run_all_checks
     assert not hasattr(glassbox, "no_such_name")
 
+def test_gradcheck_command_fails_when_a_gradient_is_wrong():
+    # Doubles GELU's gradient, then runs the module the way `python -m` does.
+    code = ("import runpy; from glassbox.tensor_ops import GELU; right = GELU.backward; "
+            "GELU.backward = lambda self, grad: 2 * right(self, grad); "
+            "runpy.run_module('glassbox.gradcheck', run_name='__main__')")
+    proc = subprocess.run([sys.executable, "-c", code], cwd=ROOT,
+                          capture_output=True, text=True, timeout=60)
+    assert proc.returncode == 1, proc.stderr
+    assert proc.stdout.count("[FAIL]") == 1 and "[FAIL] GELU dx" in proc.stdout
+    assert "SOME CHECKS FAILED" in proc.stdout
+
 def test_plain_import_reaches_gradcheck():
     # In a new process: this file has already imported glassbox.gradcheck.
     code = ("import glassbox; assert {'gradcheck', 'rel_error'} <= set(dir(glassbox)); "
