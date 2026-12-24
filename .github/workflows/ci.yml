@@ -41,3 +41,20 @@ jobs:
         run: coverage run --source=glassbox -m pytest tests/ -q
       - name: Coverage report (informational, non-blocking)
         run: coverage report -m || true
+
+  readme:
+    # Ubuntu's own Python and nothing else installed, like a newcomer's machine.
+    runs-on: ubuntu-latest
+    container: ubuntu:24.04
+    timeout-minutes: 15
+    steps:
+      - name: Install git, Python and curl
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates curl git python3 python3-venv
+      - uses: actions/checkout@v7
+      - name: Run the README's commands
+        shell: bash
+        run: |
+          git config --global --add safe.directory '*'
+          bash tests/readme_commands.sh
