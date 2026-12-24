@@ -51,7 +51,13 @@ def __getattr__(name: str):
     # The gradient checker's names load on first use. Importing them above would
     # load glassbox.gradcheck before `python -m glassbox.gradcheck` runs it, and
     # Python warns about that on every run.
-    if name in ("run_all_checks", "numerical_grad", "rel_error"):
-        from . import gradcheck
-        return getattr(gradcheck, name)
+    if name in ("gradcheck", "run_all_checks", "numerical_grad", "rel_error"):
+        # `from . import gradcheck` would look the name up here again, and recurse
+        from importlib import import_module
+        gradcheck = import_module(".gradcheck", __name__)
+        return gradcheck if name == "gradcheck" else getattr(gradcheck, name)
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
+
+def __dir__() -> list[str]:
+    return sorted({*globals(), *__all__, "gradcheck"})

@@ -40,6 +40,14 @@ def test_gradcheck_command_passes_without_python_warnings():
     assert glassbox.run_all_checks is run_all_checks
     assert not hasattr(glassbox, "no_such_name")
 
+def test_plain_import_reaches_gradcheck():
+    # In a new process: this file has already imported glassbox.gradcheck.
+    code = ("import glassbox; assert {'gradcheck', 'rel_error'} <= set(dir(glassbox)); "
+            "glassbox.gradcheck.rel_error")
+    proc = subprocess.run([sys.executable, "-c", code], cwd=ROOT,
+                          capture_output=True, text=True, timeout=60)
+    assert proc.returncode == 0, proc.stderr
+
 def test_readme_library_example_runs_as_pasted():
     with open(os.path.join(ROOT, "README.md"), encoding="utf-8") as f:
         example = f.read().split("```python\n")[1].split("```")[0]
