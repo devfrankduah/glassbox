@@ -57,6 +57,7 @@ jobs:
         shell: bash
         run: |
           git config --global --add safe.directory '*'
+          bash tests/readme_commands_test.sh
           bash tests/readme_commands.sh
 
   notebook:
