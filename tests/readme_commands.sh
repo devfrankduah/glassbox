@@ -16,9 +16,14 @@ blocks() {
     awk -v fence="\`\`\`$1" '$0 == fence {on = 1; next} $0 == "```" {on = 0} on' "$repo/README.md"
 }
 
-# The first cell of every row in the table headed "Command", whatever it says.
+# The first cell of every row in the table headed "Command". A cell that isn't
+# one command in backticks fails, so no row is skipped or cut short.
 table_commands() {
-    awk -F'`' '/^\| Command /{on = 1; next} !/^\|/{on = 0} on && NF > 2 {print $2}' "$repo/README.md"
+    awk -F'|' '/^\| Command /{getline; on = 1; next} !/^\|/{on = 0} on {
+        if ($2 !~ /^ *`[^`]+` *$/) {print "not one command:" $2 > "/dev/stderr"; exit 1}
+        gsub(/^ *`|` *$/, "", $2)
+        print $2
+    }' "$repo/README.md"
 }
 
 # A dashboard runs until it's stopped, so fetch its page and then stop it.
@@ -42,4 +47,4 @@ grep -q "from $name import" "$work/example.py"
 
 cd "$work"
 bash commands.sh
-echo 'Every command in the README ran.'
+echo "The README's command blocks, command table and Python example ran."
