@@ -307,6 +307,9 @@ behave differently.
   browser version.
 - [forge](https://github.com/devfrankduah/forge): LoRA, DoRA and int8
   fine-tuning in NumPy, on an earlier copy of this transformer.
+- [winnow](https://github.com/devfrankduah/winnow): an MCP server that turns
+  documents into compact Markdown and scans them for prompt injection. It has no
+  model in it and shares no code with glassbox.
 
 ## License
 
