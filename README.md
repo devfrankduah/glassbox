@@ -131,7 +131,7 @@ that every claim here names a test that exists, and CI runs it.
 | ----- | ---- |
 | Each primitive's backward matches a numerical gradient: matmul, softmax, LayerNorm, GELU and the fused softmax cross-entropy | `test_all_primitive_gradients_pass` |
 | So do RMSNorm, RoPE, SwiGLU, multi-head attention, grouped-query attention with its four weights, and every weight in both full models: the embeddings, the norms, each head's query, key and value, the output projection and the feed-forward layer | `test_rmsnorm_gradient`, `test_rope_gradient_and_norm_preserving`, `test_swiglu_gradient`, `test_attention_input_gradient`, `test_gqa_gradient`, `test_gqa_weight_gradients`, `test_full_model_gradient`, `test_full_model_gradient_llama` |
-| The causal mask is lower-triangular, and each row of attention is a distribution over earlier positions | `test_causal_mask_is_lower_triangular`, `test_attention_weights_are_causal_and_normalized` |
+| The causal mask is lower-triangular, and each row of attention is a distribution over its own position and earlier ones | `test_causal_mask_is_lower_triangular`, `test_attention_weights_are_causal_and_normalized` |
 | RoPE keeps vector lengths, and a query-key dot product depends only on the distance between them | `test_rope_gradient_and_norm_preserving`, `test_rope_dot_product_depends_only_on_relative_position` |
 | The Llama preset uses RMSNorm, RoPE, SwiGLU and a tied output projection, and both presets learn | `test_llama_arch_learns`, `test_weight_tying_shares_embedding`, `test_model_actually_learns` |
 | Adam drives a quadratic to its minimum | `test_adam_decreases_a_quadratic` |

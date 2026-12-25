@@ -111,19 +111,24 @@ def test_full_model_gradient():
 # ---------------------------------------------------------------------------
 
 def test_causal_mask_is_lower_triangular():
-    m = causal_mask(4)
-    assert m[0].sum() == 1 and m[3].sum() == 4      # row i allows i+1 positions
-    assert not m[0, 1]                               # pos 0 cannot see pos 1
+    # position i sees itself and every earlier position, and no later one
+    assert np.array_equal(causal_mask(4), [[1, 0, 0, 0],
+                                           [1, 1, 0, 0],
+                                           [1, 1, 1, 0],
+                                           [1, 1, 1, 1]])
 
 def test_attention_weights_are_causal_and_normalized():
+    from glassbox.attention import GroupedQueryAttention
     rng = np.random.default_rng(2)
-    B, T, C = 1, 5, 8
+    B, T, C = 2, 5, 8
     x = rng.standard_normal((B, T, C)).astype(np.float32)
-    mha = MultiHeadAttention(C, 2, rng)
-    mha.forward(x)
-    att = mha.attention_maps()[0][0]                 # (T,T)
-    assert np.allclose(att.sum(-1), 1.0, atol=1e-5)  # rows are distributions
-    assert np.allclose(np.triu(att, 1), 0.0)         # no attention to the future
+    for attention, heads in ((MultiHeadAttention(C, 2, rng), 2),
+                             (GroupedQueryAttention(C, 4, 2, rng), 4)):
+        attention.forward(x)
+        att = np.stack(attention.attention_maps())       # (heads,B,T,T)
+        assert att.shape == (heads, B, T, T)
+        assert np.all(att >= 0) and np.allclose(att.sum(-1), 1.0, atol=1e-5)  # rows are distributions
+        assert np.all(np.triu(att, 1) == 0.0)            # exactly no attention to the future
 
 
 # ---------------------------------------------------------------------------
