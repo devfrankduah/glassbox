@@ -60,6 +60,16 @@ jobs:
           bash tests/readme_commands_test.sh
           bash tests/readme_commands.sh
 
+  readme-windows:
+    # The same commands with the README's changes for Windows, in Command Prompt.
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Run the README's commands
+        shell: bash
+        run: bash tests/readme_commands.sh
+
   notebook:
     # Runs the Colab notebook top to bottom. This is plain Jupyter, not Colab
     # itself, with /content made by hand and the clone taken from this checkout.
