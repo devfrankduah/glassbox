@@ -213,8 +213,8 @@ class RMSNorm:
 
     Backward: simpler than LayerNorm's because there's no mean term. With
     r = rms(x) and N = feature dim, differentiating y = x/r * gamma gives:
-        dx = (gamma / r) * ( dy - x * mean(dy * x * gamma) / r^2 )
-    Derived and gradient-checked (see gradcheck.py).
+        dx = ( gamma * dy - x * mean(dy * x * gamma) / r^2 ) / r
+    Derived and gradient-checked (see test_rmsnorm_gradient).
     """
 
     def __init__(self, dim, eps=1e-5):
