@@ -61,8 +61,8 @@ class BPEDataset:
 
     Trains a tokenizer on `text` with `vocab_size` tokens, or reuses the one
     passed as `tokenizer`, so a held-out split is encoded with the training
-    split's vocabulary. Byte-level means any string encodes, and decoding gives
-    back exactly the text that went in."""
+    split's vocabulary. Byte-level means any valid Unicode text encodes, and
+    decoding gives back exactly the text that went in."""
 
     def __init__(self, text, block_size, vocab_size=512, tokenizer=None):
         if tokenizer is None:

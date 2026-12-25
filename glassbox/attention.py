@@ -19,7 +19,7 @@ CAUSAL MASK
 -----------
 For a language model, position t may only attend to positions <= t (you can't
 peek at the future you're trying to predict). We enforce that by setting the
-"future" scores to -inf before the softmax, so they get zero weight.
+"future" scores to -1e9 before the softmax, so they get zero weight.
 
 We keep the attention weights around after the forward pass -- that's what the
 interpretability tooling visualizes: literally which past tokens each token
@@ -82,7 +82,7 @@ class SelfAttentionHead:
         self.scale = 1.0 / math.sqrt(self.head_dim)
         scores = (self.q @ self.k.transpose(0, 2, 1)) * self.scale   # (B,T,T)
 
-        # causal mask: future positions -> -inf so softmax zeroes them
+        # causal mask: future positions -> -1e9 so softmax zeroes them
         self.mask = causal_mask(T)
         scores = np.where(self.mask[None], scores, -1e9)
 

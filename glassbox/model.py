@@ -417,10 +417,9 @@ class GPT:
         x = self.tok_emb[idx_last]                      # (B,1,C)
         if self.pos_emb is not None:                    # GPT-2 learned position
             # Learned positional embeddings only exist for positions
-            # 0..block_size-1. Past that, clamp to the last slot (the GPT-2
-            # design simply can't represent positions beyond its trained window;
-            # RoPE, by contrast, extends naturally -- a concrete reason RoPE
-            # replaced learned positions in modern models).
+            # 0..block_size-1. Past that, clamp to the last slot: the GPT-2
+            # design can't represent positions beyond its trained window. RoPE
+            # could, but apply_at clamps it to the same range.
             p = min(pos, self.block_size - 1)
             x = x + self.pos_emb[p][None, None]
         for blk in self.blocks:
