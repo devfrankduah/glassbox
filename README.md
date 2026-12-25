@@ -136,6 +136,7 @@ All tests are in `tests/test_glassbox.py`.
 | The KV cache stays a window of `block_size` positions, and grouped-query attention makes it `n_heads / n_kv_heads` times smaller | `test_kv_cache_is_bounded_to_block_size`, `test_gqa_kv_cache_shrinks_by_head_ratio` |
 | Over model seeds 0 to 9, the Llama preset starts within 0.06 of ln(vocab), and the GPT-2 preset starts above the Llama preset in 9 | `test_readme_initial_loss_claim_across_ten_seeds` |
 | `BPEDataset` round-trips any text, keeps to its vocabulary size, and encodes a held-out split with the training split's tokenizer | `test_bpe_dataset_roundtrips_training_and_unseen_text`, `test_bpe_dataset_compresses_and_honors_vocab_size`, `test_bpe_dataset_heldout_split_reuses_the_training_tokenizer`, `test_bpe_dataset_batches_are_shifted_windows_a_model_can_train_on` |
+| Loading a tokenizer file never runs code in it: pickled data is refused | `test_loading_a_tokenizer_refuses_pickled_data` |
 | `residual_stream` gives one state per depth, ending at the logits, and a linear probe finds a linear label but not a shuffled one | `test_residual_stream_has_one_state_per_depth_and_ends_at_the_logits`, `test_linear_probe_finds_a_linear_label_and_not_a_shuffled_one` |
 | The probe experiment runs end to end on a small text | `test_probe_experiment_helpers`, `test_probe_experiment_runs_end_to_end_on_a_small_text` |
 

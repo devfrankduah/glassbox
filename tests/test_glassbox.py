@@ -8,8 +8,10 @@ Run:  python -m pytest tests/ -q     (or: python tests/test_glassbox.py)
 """
 
 import os
+import pickle
 import subprocess
 import sys
+import tempfile
 import warnings
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
@@ -874,6 +876,29 @@ def test_too_little_data_for_the_block_size_says_so():
             raise AssertionError("expected a ValueError naming the sizes")
 
 
+class _MakesAFolder:
+    """Unpickling one of these runs os.mkdir(path)."""
+    def __init__(self, path):
+        self.path = path
+
+    def __reduce__(self):
+        return os.mkdir, (self.path,)
+
+
+def test_loading_a_tokenizer_refuses_pickled_data():
+    from glassbox.bpe import BPETokenizer
+    with tempfile.TemporaryDirectory() as d:
+        ran, path = os.path.join(d, "the pickle ran"), os.path.join(d, "tokenizer.json")
+        for protocol in range(pickle.HIGHEST_PROTOCOL + 1):   # 0 is plain ASCII, the rest binary
+            data = pickle.dumps(_MakesAFolder(ran), protocol)
+            with open(path, "wb") as f:
+                f.write(data)
+            assert _raises(lambda: BPETokenizer.load(path), ValueError)
+            assert not os.path.exists(ran)
+            pickle.loads(data)   # the file is a real trap: unpickling it does run it
+            os.rmdir(ran)
+
+
 def test_bpe_dataset_batches_are_shifted_windows_a_model_can_train_on():
     ds = BPEDataset(_BPE_TEXT, block_size=16, vocab_size=300)
     x, y = ds.get_batch(4, np.random.default_rng(0))
@@ -972,6 +997,7 @@ def test_probe_experiment_runs_end_to_end_on_a_small_text():
     control_fit, _ = labels["control"]
     chars = split[0][0].reshape(-1)
     assert all(len(set(control_fit[chars == c])) == 1 for c in set(chars))  # one label per character
+
 
 if __name__ == "__main__":
     fns = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
