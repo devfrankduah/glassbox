@@ -999,6 +999,24 @@ def test_probe_experiment_runs_end_to_end_on_a_small_text():
     assert all(len(set(control_fit[chars == c])) == 1 for c in set(chars))  # one label per character
 
 
+# ---------------------------------------------------------------------------
+# The README
+# ---------------------------------------------------------------------------
+
+def test_readme_claims_name_tests_that_exist():
+    import readme_claims
+    assert readme_claims.main() == 0
+    table = "| Claim | Test |\n| --- | --- |\n"
+    check = lambda rows: readme_claims.problems(table + rows, {"test_real"})
+    assert check("| It works | `test_real` |\n") == []
+    assert check("| It works | `test_real`, `test_gone` |\n") == ["test_gone doesn't exist: It works"]
+    assert check("| It works | see the tests |\n") == ["no test: It works"]
+    assert check("| It works |\n") == ["no test: It works"]
+    assert check("") == ["there's no table headed Claim and Test"]
+    # a row after the table ends belongs to another table
+    assert check("| It works | `test_real` |\n\n| Other | `test_gone` |\n") == []
+
+
 if __name__ == "__main__":
     fns = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     passed = 0

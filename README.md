@@ -122,7 +122,8 @@ below 1e-4.
 
 ## The test behind each claim
 
-All tests are in `tests/test_glassbox.py`.
+All tests are in `tests/test_glassbox.py`. `python tests/readme_claims.py` checks
+that every claim here names a test that exists, and CI runs it.
 
 | Claim | Test |
 | ----- | ---- |
@@ -165,6 +166,7 @@ Each file in `glassbox/` holds one idea.
 | `docs/concepts/kv-cache.md`            | how the KV cache works, and what grouped-query attention saves                                       |
 | `notebooks/train_glassbox_colab.ipynb` | the same code on Colab, with a larger model and more data                                            |
 | `tests/test_glassbox.py`               | every test the claims table names, and more; runs with or without pytest                             |
+| `tests/readme_claims.py`               | checks that every claim in the table names a test that exists                                        |
 | `Makefile`                             | `make gradcheck`, `make demo`, `make test` and `make web`                                            |
 
 ## Derivations worth reading
