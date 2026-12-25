@@ -361,21 +361,28 @@ def test_gqa_gradient():
     gqa.forward(x); dx = gqa.backward(w)
     assert rel_error(dx, numerical_grad(f, x.copy())) < 1e-4
 
-def test_gqa_shared_kv_weight_gradient():
-    # the shared-KV-head gradient (repeat then sum-back) is the tricky path
+def test_gqa_weight_gradients():
+    # the shared-KV-head gradient (repeat then sum-back) is the tricky path, so
+    # try groups of two and all four query heads on one KV head, the way the Llama
+    # preset runs it too: with RoPE
     from glassbox.attention import GroupedQueryAttention
+    from glassbox.rope import RoPE
     rng = np.random.default_rng(4)
     B, T, C = 2, 4, 8
     x = rng.standard_normal((B, T, C)).astype(np.float64)
     w = rng.standard_normal((B, T, C))
-    gqa = GroupedQueryAttention(C, n_heads=4, n_kv_heads=1, rng=rng)  # MQA extreme
-    for a in ("Wq", "Wk", "Wv", "Wo"):
-        setattr(gqa, a, getattr(gqa, a).astype(np.float64))
-    Wk0 = gqa.Wk.copy()
-    def f(WW):
-        gqa.Wk = WW; return float(np.sum(gqa.forward(x) * w))
-    gqa.forward(x); gqa.backward(w)
-    assert rel_error(gqa.dWk, numerical_grad(f, Wk0.copy())) < 1e-4
+    for n_kv, rope in ((2, None), (1, None), (2, RoPE(C // 4, T))):
+        gqa = GroupedQueryAttention(C, n_heads=4, n_kv_heads=n_kv, rng=rng, rope=rope)
+        weights = ("Wq", "Wk", "Wv", "Wo")
+        for a in weights:
+            setattr(gqa, a, getattr(gqa, a).astype(np.float64))
+        gqa.forward(x); gqa.backward(w)
+        for a in weights:
+            W0 = getattr(gqa, a)
+            def f(W, a=a):
+                setattr(gqa, a, W); return float(np.sum(gqa.forward(x) * w))
+            assert rel_error(getattr(gqa, "d" + a), numerical_grad(f, W0.copy())) < 1e-4, (n_kv, rope, a)
+            setattr(gqa, a, W0)
 
 def test_gqa_kv_cache_saving_ratio():
     from glassbox.attention import GroupedQueryAttention
