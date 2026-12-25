@@ -1,5 +1,5 @@
 # Vendored from cleave (https://github.com/devfrankduah/cleave): cleave/bpe.py
-# at commit 1e01563723254adb2e02b4189c3b511afbf0321a, copied unchanged below this
+# at commit 9e15f45903f896ea5d62080dc5acaff2658a799b, copied unchanged below this
 # note. Fix bugs in cleave first, then copy the file again and update the
 # commit here.
 """
@@ -95,9 +95,9 @@ class BPETokenizer:
         self.vocab = {i: bytes([i]) for i in range(256)}
         self.merges = {}
         self.specials = {}
-        if special_tokens:
-            for i, tok in enumerate(special_tokens):
-                self.specials[tok] = 256 + i  # reserve ids just above the bytes
+        for i, tok in enumerate(dict.fromkeys(special_tokens or ())):
+            tok.encode("utf-8")  # raises if it holds half of a surrogate pair, as encode() does
+            self.specials[tok] = 256 + i  # reserve ids just above the bytes
         # merged tokens are numbered after any reserved special ids
         self._merge_base = 256 + len(self.specials)
 
@@ -115,6 +115,10 @@ class BPETokenizer:
             raise ValueError(f"vocab_size must be >= {self._merge_base} "
                              f"(256 bytes + {len(self.specials)} special tokens)")
         num_merges = vocab_size - self._merge_base
+        # start over, since merges from an earlier training would share their ids with the
+        # new ones; and only replace them at the end, so a failed training changes nothing
+        vocab = {i: bytes([i]) for i in range(256)}
+        merges = {}
 
         # split off special-token strings so they're never merged into
         chunks = self._split_on_specials(text)
@@ -133,13 +137,14 @@ class BPETokenizer:
             # training is fully reproducible run to run
             best = max(counts, key=lambda p: (counts[p], p))
             new_id = self._merge_base + i
-            self.merges[best] = new_id
-            self.vocab[new_id] = self.vocab[best[0]] + self.vocab[best[1]]
+            merges[best] = new_id
+            vocab[new_id] = vocab[best[0]] + vocab[best[1]]
             seqs = [_merge(s, best, new_id) for s in seqs]
             if verbose and (i < 5 or i % 50 == 0):
-                shown = self.vocab[new_id].decode("utf-8", errors="replace")
+                shown = vocab[new_id].decode("utf-8", errors="replace")
                 print(f"  merge {i:4d}: {best} -> {new_id}  ({shown!r}, "
                       f"count {counts[best]})")
+        self.vocab, self.merges = vocab, merges
         return self
 
     # ----------------------------------------------------------------- encode
@@ -253,8 +258,9 @@ class BPETokenizer:
             "specials": self.specials,
             "merge_base": self._merge_base,
         }
-        with open(path, "w", encoding="utf-8") as f:
-            json.dump(data, f, ensure_ascii=False, indent=0)
+        encoded = json.dumps(data, ensure_ascii=False, indent=0).encode("utf-8")
+        with open(path, "wb") as f:   # opening it empties the file
+            f.write(encoded)
         return path
 
     @classmethod
