@@ -136,12 +136,19 @@ def test_attention_weights_are_causal_and_normalized():
 # ---------------------------------------------------------------------------
 
 def test_adam_decreases_a_quadratic():
-    # minimize f(w) = sum(w^2); grad = 2w. Adam should drive w toward 0.
+    # minimize f(w) = sum(w^2); grad = 2w. Adam should drive w to 0.
     w = np.array([5.0, -3.0, 1.0])
     opt = Adam(lr=0.1)
-    for _ in range(200):
+    opt.step([(w, 2 * w)])
+    # with the bias corrected, the first step is lr against the gradient's sign,
+    # whatever the gradient's size
+    assert np.allclose(w, [4.9, -2.9, 0.9])
+    # the second is nearly the same, but not if the step count or the momentum stands still
+    opt.step([(w, 2 * w)])
+    assert np.allclose(w, [4.800058, -2.800103, 0.800412], rtol=0, atol=1e-6)
+    for _ in range(398):
         opt.step([(w, 2 * w)])
-    assert np.all(np.abs(w) < 0.5)
+    assert np.all(np.abs(w) < 1e-6)
 
 
 # ---------------------------------------------------------------------------
