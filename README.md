@@ -11,6 +11,9 @@ written by hand and checked against a numerical gradient. The same code builds
 a GPT-2 style model or a Llama style one, trains on a CPU, generates with a KV
 cache, and draws each attention head as a heatmap.
 
+**Status: complete.** It does what I built it to do. I'll fix bugs, but I'm not
+adding features.
+
 There's no PyTorch and no autograd. Attention, LayerNorm, RMSNorm, GELU,
 SwiGLU, RoPE, softmax and cross-entropy each get a forward and a backward you
 can read in one sitting.
@@ -294,14 +297,11 @@ behave differently.
 - Past the trained context length, generation clamps positions and slides the
   KV window, so quality drops. RoPE degrades more gently than learned
   positions.
+- There's no dropout and no learning-rate schedule.
+- Multi-head attention loops over its heads, which is easier to read than one
+  batched tensor op and slower. Grouped-query attention is batched.
 - NumPy on a CPU is slow. The Colab notebook trains a larger config; anything
   bigger belongs in a framework.
-
-## What I'd add next
-
-- Dropout and a learning-rate warmup and decay schedule.
-- Multi-head attention as one batched tensor op. It's a per-head loop today,
-  for readability; grouped-query attention already batches.
 
 ## Related repos
 
