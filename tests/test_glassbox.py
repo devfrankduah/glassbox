@@ -824,8 +824,8 @@ def test_rmsnorm_scale_property_and_no_recentering():
     assert np.allclose(ln_mean, 0.0, atol=1e-5)    # LayerNorm: centered to zero
 
 
-def test_readme_initial_loss_claim_across_ten_seeds():
-    # README: the dashboard's Llama preset starts near ln(vocab), a uniform
+def test_initial_loss_claim_across_ten_seeds():
+    # docs/gradients.md: the dashboard's Llama preset starts near ln(vocab), a uniform
     # guess, and the GPT-2 preset usually starts higher. Same first batch as
     # the dashboard, model seeds 0 to 9.
     import math
@@ -1019,14 +1019,14 @@ def test_probe_experiment_runs_end_to_end_on_a_small_text():
 
 
 # ---------------------------------------------------------------------------
-# The README
+# The claims in docs/tests.md
 # ---------------------------------------------------------------------------
 
-def test_readme_claims_name_tests_that_exist():
-    import readme_claims
-    assert readme_claims.main() == 0
+def test_every_claim_names_a_test_that_exists():
+    import claims
+    assert claims.main() == 0
     table = "| Claim | Test |\n| --- | --- |\n"
-    check = lambda rows: readme_claims.problems(table + rows, {"test_real"})
+    check = lambda rows: claims.problems(table + rows, {"test_real"})
     assert check("| It works | `test_real` |\n") == []
     assert check("| It works | `test_real`, `test_gone` |\n") == ["test_gone doesn't exist: It works"]
     assert check("| It works | see the tests |\n") == ["no test: It works"]
