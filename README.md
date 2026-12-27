@@ -11,12 +11,17 @@ written by hand and checked against a numerical gradient. The same code builds
 a GPT-2 style model or a Llama style one, trains on a CPU, generates with a KV
 cache, and draws each attention head as a heatmap.
 
+It's for learning. The models are small and trained from scratch, and it can't load
+a published model's weights. Two experiments use it: one compares
+[characters with BPE tokens](#characters-or-bpe-tokens), the other asks
+[what a linear probe reads from each layer](#what-does-a-linear-probe-read-from-each-layer).
+
 **Status: complete.** It does what I built it to do. I'll fix bugs, but I'm not
 adding features.
 
-There's no PyTorch and no autograd. Attention, LayerNorm, RMSNorm, GELU,
-SwiGLU, RoPE, softmax and cross-entropy each get a forward and a backward you
-can read in one sitting.
+There's no PyTorch and no autograd, the part of a framework that works out the
+gradients for you. Attention, LayerNorm, RMSNorm, GELU, SwiGLU, RoPE, softmax and
+cross-entropy each get a forward and a backward you can read in one sitting.
 
 ```text
 $ python -m glassbox.demo
@@ -65,6 +70,8 @@ run from the repo root:
 
 ## Use it as a library
 
+From the cloned folder:
+
 ```python
 from glassbox import GPT, CharDataset, train, generate
 
@@ -108,7 +115,7 @@ Each op saves what it needs on the forward pass and returns the input gradient
 on the backward pass. To test one, `gradcheck.py` moves every input up and down
 by `h = 1e-5`, takes the central difference of the loss, and compares that
 with the hand-written gradient. A check passes when the relative error is
-below 1e-4.
+below 1e-4. The checks run in float64, and training in float32.
 
 - `python -m glassbox.gradcheck` covers the primitives: matmul (input and
   weight), softmax, LayerNorm (input, gain and bias), GELU, and the fused
@@ -201,8 +208,8 @@ The backward passes are the chain rule written out. A few are worth a look:
 
 In the dashboard, the Llama preset starts training at a loss near ln(vocab),
 the score of a uniform guess, while the GPT-2 preset usually starts higher.
-Over model seeds 0 to 9, the Llama start stays within 0.06 of ln(vocab) every
-time, and the GPT-2 start is above the Llama start in 9 of the 10 (seed 4 is
+Over model seeds 0 to 9 (2 layers, `d_model` 64, 4 heads), the Llama start stays
+within 0.06 of ln(vocab) every time, and the GPT-2 start is above the Llama start in 9 of the 10 (seed 4 is
 the exception).
 The difference comes from initialization. The tied output projection reuses
 token embeddings drawn at scale 0.02, so the first logits sit near zero. The
@@ -210,12 +217,13 @@ GPT-2 head starts at scale 1/sqrt(d_model).
 
 ## Characters or BPE tokens?
 
-`experiments/char_vs_bpe.py` trains the same model (2 layers, `d_model` 64,
-4 heads) on the first 90% of Tiny Shakespeare, about 1M characters, once on
-characters and once on BPE tokens with a 512-token vocabulary learned from
-that 90% only. Steps (2,000), batch size, learning rate and seed are the same.
-Both are scored on the last 10% in bits per character: total held-out
-cross-entropy in bits over the characters it covers. Loss per token can't be
+`python experiments/char_vs_bpe.py` trains the same model (the GPT-2 preset with 2
+layers, `d_model` 64 and 4 heads) on the first 90% of Tiny Shakespeare, about 1M
+characters, once on characters and once on BPE tokens with a 512-token vocabulary
+learned from that 90% only. Steps (2,000), batch size (16), learning rate (3e-3,
+with Adam) and seed are the same. Both are scored on the last 10%, in windows
+that don't overlap, in bits per character: total held-out cross-entropy in bits
+over the characters it covers. Loss per token can't be
 compared, since a BPE token covers about 1.9 characters of the held-out
 text (and 2.0 of the training text, which sets the context and text-read
 columns). Three seeds each:
@@ -242,8 +250,9 @@ checks its SHA-256, and takes about 12 minutes on two CPU threads.
 
 ## What does a linear probe read from each layer?
 
-`experiments/probe_layers.py` trains a 4-layer character model (`d_model` 64,
-2,000 steps) on the first 90% of Tiny Shakespeare. At each depth of its
+`python experiments/probe_layers.py` trains a 4-layer character model (the GPT-2
+preset with `d_model` 64 and 4 heads, 2,000 steps) on the first 90% of Tiny
+Shakespeare. At each depth of its
 residual stream it then fits a linear probe (logistic regression) for one
 question: is the next character whitespace? Probes are fitted on 25,600
 positions from the first half of the held-out 10% and scored on 25,600 from
@@ -300,10 +309,12 @@ differently.
   positions and slides the KV window, so it predicts much worse there, and the two
   can give different text.
 - There's no dropout and no learning-rate schedule.
+- A trained model can't be saved, and a published one can't be loaded. Only the BPE
+  tokenizer has `save` and `load`.
 - Multi-head attention loops over its heads, which is easier to read than one
   batched tensor op and slower. Grouped-query attention is batched.
-- NumPy on a CPU is slow. The Colab notebook trains a larger config; anything
-  bigger belongs in a framework.
+- NumPy on a CPU is slow. The Colab notebook trains a larger config, still on the
+  CPU; anything bigger belongs in a framework.
 
 ## Related repos
 
