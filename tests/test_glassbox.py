@@ -630,6 +630,15 @@ def test_attention_svg_cell_count_and_parses_as_xml():
     assert svg.count("<rect") == T * T + 2
 
 
+def test_attention_svg_is_wide_enough_for_its_title():
+    import re
+    # In 13 px bold monospace a character is about 7.8 px wide.
+    title = "layer 0 · head 0: mixed attention (avg look-back 10.9 positions)"
+    for length in (2, 15):
+        svg = attention_svg(np.eye(length), ["a"] * length, title=title)
+        assert int(re.search(r'width="(\d+)"', svg)[1]) >= 12 + 7.8 * len(title)
+
+
 # ---------------------------------------------------------------------------
 # attention_maps aggregation (MHA + GQA), for the visualization pipeline
 # ---------------------------------------------------------------------------

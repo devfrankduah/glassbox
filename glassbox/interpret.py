@@ -51,7 +51,7 @@ def attention_svg(att_matrix, tokens, title=""):
     margin_left = 46      # room for row (query) labels
     margin_top = 44       # room for title + column (key) labels
     grid = T * cell
-    W = margin_left + grid + 16
+    W = max(margin_left + grid + 16, 24 + 8 * len(title))     # a long title needs more than the grid
     H = margin_top + grid + 30
 
     parts = []
