@@ -7,11 +7,15 @@
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/devfrankduah/glassbox/blob/main/notebooks/train_glassbox_colab.ipynb)
 
 A small transformer, the kind of model behind ChatGPT, written from scratch in NumPy. It trains
-on your laptop in seconds, writes text, and draws what each of its attention heads looks at.
+on your laptop in seconds, writes text, and draws which earlier characters it looks at as it
+reads.
 
-It's for learning how these models work. A framework like PyTorch works out the gradients for
-you, and here every one is written by hand, checked against a numerical gradient, and short
-enough to read in one sitting. The same code builds a GPT-2 style model or a Llama style one.
+It's for learning how these models work. Training a model means changing its numbers a little at a
+time so that its guesses get better, and a gradient says which way to change each one. PyTorch and
+the like work the gradients out for you. Here you can read every one: they're written by hand and
+checked against a slow method that needs no formula. The model and its gradients take about 1,200
+lines. The same code builds a model like GPT-2 or like Llama, which differ in details such as how
+they keep track of positions.
 
 ## Try it
 
@@ -35,12 +39,25 @@ BEFORE training: 'to be qwawfmwfn qnmsdfbgbbrdewwoldbwibntotahf '
 AFTER  training: 'to be that is the question whether tis nobler '
 ```
 
-It also saves pictures of the attention heads in `glassbox_out/`. The other commands:
+The loss says how wrong its guesses are, so lower is better. The passage is short and repeated, and
+the model has learned it by heart, so it recites.
+
+The parts of a transformer that look back at earlier text are called attention heads. This model has
+eight, and the demo saves a picture of each in `glassbox_out/`. This is the first:
+
+![A grid with "to be or not to" down the side and along the top. The darkest squares are mostly on
+the diagonal](docs/attention-head.svg)
+
+Each row is a character of "to be or not to". The darker a square, the more this head takes from the
+character above it. This one looks mostly at the character itself. No head can look ahead, so the
+top right is empty.
+
+The other commands:
 
 | Command | What it does |
 | ------- | ------------ |
 | `python -m glassbox.web` | serves a local dashboard at http://localhost:8000, where you can watch a model train (change the port with `--port`) |
-| `python -m glassbox.gradcheck` | checks the basic hand-written gradients, and exits with 1 if any is wrong |
+| `python -m glassbox.gradcheck` | checks the gradients of the basic steps, and exits with 1 if any is wrong. The tests check the rest |
 | `python -m pytest tests -q` | runs the tests |
 
 In your own code, from the cloned folder:
@@ -68,14 +85,16 @@ terminal. On Debian and Ubuntu you also need the `python3-venv` package.
 
 ## Two experiments
 
-**Should a small model read characters or word pieces?** Word pieces (BPE tokens) did better: 2.54
-bits per character on text the model hadn't seen, against 2.70 for characters, with the same context
-and the same amount of text read. The models that read word pieces were also larger, so this
-doesn't settle it. [docs/characters-or-bpe.md](docs/characters-or-bpe.md)
+**Should a small model read characters or word pieces?** Word pieces did better. On text it hadn't
+seen, the model needed 2.54 bits for each character with them and 2.70 without (lower is better).
+Both saw the same amount of text at a time and in all. But the one with word pieces was also half as
+large again, so this doesn't settle it. [docs/characters-or-bpe.md](docs/characters-or-bpe.md)
 
-**What does each layer know?** I asked a simple classifier to guess from each layer whether the
-next character is a space or line break. It got 85.7% right from the first layer's input, no better
-than looking at the current character, and 91.8% after the fourth layer.
+**What does each of four layers add?** I checked how well a simple classifier
+can tell, from what each layer passes on, whether a space or line break comes next. Always saying no
+is right 81.2% of the time, and going by the current character alone 85.8%. What goes into the first
+layer gives 85.7%, and what comes out of the fourth 91.8%. Each layer in between adds a little, so
+the model does use the text before that character.
 [docs/linear-probe.md](docs/linear-probe.md)
 
 ## What it can't do

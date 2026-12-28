@@ -18,6 +18,7 @@ Each file in `glassbox/` holds one idea.
 | `experiments/char_vs_bpe.py`           | the characters-or-BPE comparison                                                               |
 | `experiments/probe_layers.py`          | the linear-probe experiment                                                                    |
 | `docs/concepts/kv-cache.md`            | how the KV cache works, and what grouped-query attention saves                                       |
+| `docs/attention-head.svg`              | one of the eight pictures that the demo saves                                                        |
 | `notebooks/train_glassbox_colab.ipynb` | the same code on Colab, with a larger model and more data                                            |
 | `tests/test_glassbox.py`               | every test [the claims table](tests.md) names, and more; runs with or without pytest                             |
 | `tests/claims.py`                      | checks that every claim in the table names a test that exists                                        |
