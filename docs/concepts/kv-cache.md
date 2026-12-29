@@ -94,4 +94,4 @@ Run every KV cache test with:
 The cached and uncached paths agree inside the context window. Past it,
 `generate` re-encodes the cropped context from position 0 while the cache
 keeps each key at the position it was written, so their outputs can differ.
-The README's limitations section covers this.
+[limits.md](../limits.md) covers this.

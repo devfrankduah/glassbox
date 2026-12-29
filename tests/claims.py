@@ -1,6 +1,6 @@
-"""Checks that every claim in the README's "Claim | Test" table names tests that exist.
+"""Checks that every claim in docs/tests.md names tests that exist.
 
-    python tests/readme_claims.py
+    python tests/claims.py
 
 It fails on a claim with no test, and on a name that no file in tests/ defines. It
 can't tell whether the test proves the claim: that takes reading both.
@@ -14,10 +14,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 
-def problems(readme, defined):
+def problems(page, defined):
     """What's wrong with the claims table in this text, one line per problem."""
     rows, inside = [], False
-    for line in readme.splitlines():
+    for line in page.splitlines():
         cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
         if cells == ["Claim", "Test"]:
             inside = True
@@ -43,8 +43,8 @@ def defined_tests():
 
 
 def main():
-    found = problems((ROOT / "README.md").read_text(encoding="utf-8"), defined_tests())
-    print("\n".join(found) or "every claim in README.md names tests that exist")
+    found = problems((ROOT / "docs" / "tests.md").read_text(encoding="utf-8"), defined_tests())
+    print("\n".join(found) or "every claim in docs/tests.md names tests that exist")
     return 1 if found else 0
 
 
