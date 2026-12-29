@@ -1,5 +1,5 @@
 # Vendored from cleave (https://github.com/devfrankduah/cleave): cleave/bpe.py
-# at commit 9e15f45903f896ea5d62080dc5acaff2658a799b, copied unchanged below this
+# at commit 1880e172d41d5ddb73b44ac1403d12cd900fda36, copied unchanged below this
 # note. Fix bugs in cleave first, then copy the file again and update the
 # commit here.
 """
@@ -126,7 +126,7 @@ class BPETokenizer:
         for chunk, is_special in chunks:
             if is_special:
                 continue
-            for piece in _PAT.findall(chunk):
+            for piece in self._pieces(chunk):
                 seqs.append(list(piece.encode("utf-8")))
 
         for i in range(num_merges):
@@ -156,14 +156,21 @@ class BPETokenizer:
             if is_special:
                 ids.append(self.specials[chunk])
             else:
-                for piece in _PAT.findall(chunk):
+                for piece in self._pieces(chunk):
                     ids.extend(self._encode_piece(piece))
         return ids
 
+    def _pieces(self, text):
+        """Pre-tokenize: the pieces of `text` that merges can't cross, in order."""
+        return _PAT.findall(text)
+
     def _encode_piece(self, piece):
-        """BPE a single pre-token: start from its bytes and keep applying the
-        highest-priority learned merge that still appears, until none do."""
-        seq = list(piece.encode("utf-8"))
+        """BPE a single pre-token, starting from its bytes."""
+        return self._apply_merges(list(piece.encode("utf-8")))
+
+    def _apply_merges(self, seq):
+        """Keep applying the highest-priority learned merge that still appears in
+        `seq`, until none do."""
         while len(seq) >= 2:
             pairs = set(zip(seq, seq[1:]))
             # among present pairs, pick the one learned earliest (lowest new_id).
