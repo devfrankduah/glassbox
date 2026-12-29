@@ -106,6 +106,15 @@ def test_full_model_gradient():
     assert _check_every_weight(m, idx, tgt) == 5 + 2 * (2 + 1 + 2 * 3 + 2 + 4)
 
 
+def test_loss_is_right_for_a_token_the_model_rules_out():
+    # The score is so low that its probability is 0 in floating point. The loss is
+    # still the gap between the two scores, not infinite or capped.
+    for dtype in (np.float32, np.float64):
+        logits = np.array([[0.0, -1000.0], [3.0, 3.0]], dtype=dtype)
+        loss = CrossEntropy().forward(logits, np.array([1, 0]))
+        assert abs(loss - (1000 + np.log(2)) / 2) < 1e-4, (dtype.__name__, loss)
+
+
 # ---------------------------------------------------------------------------
 # Attention mechanics
 # ---------------------------------------------------------------------------

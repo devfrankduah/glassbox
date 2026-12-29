@@ -182,11 +182,11 @@ class CrossEntropy:
         self.N = logits.shape[0]
         z = logits - logits.max(axis=-1, keepdims=True)
         e = np.exp(z)
-        self.probs = e / e.sum(axis=-1, keepdims=True)
-        # NLL of the correct class, averaged
-        correct = self.probs[np.arange(self.N), targets]
-        loss = -np.mean(np.log(correct + 1e-12))
-        return loss
+        total = e.sum(axis=-1, keepdims=True)
+        self.probs = e / total
+        # NLL of the correct class, averaged. -log(e/total) is log(total) - z, which
+        # stays right when e is too small to be anything but 0.
+        return np.mean(np.log(total[:, 0]) - z[np.arange(self.N), targets])
 
     def backward(self):
         d = self.probs.copy()
