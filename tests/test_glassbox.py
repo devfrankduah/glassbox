@@ -7,12 +7,17 @@ rather than coincidental.
 Run:  python -m pytest tests/ -q     (or: python tests/test_glassbox.py)
 """
 
+import contextlib
+import hashlib
+import io
+import json
 import os
 import pickle
 import subprocess
 import sys
 import tempfile
 import warnings
+from unittest import mock
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 sys.path.insert(0, ROOT)
@@ -113,6 +118,146 @@ def test_loss_is_right_for_a_token_the_model_rules_out():
         logits = np.array([[0.0, -1000.0], [3.0, 3.0]], dtype=dtype)
         loss = CrossEntropy().forward(logits, np.array([1, 0]))
         assert abs(loss - (1000 + np.log(2)) / 2) < 1e-4, (dtype.__name__, loss)
+
+
+# ---------------------------------------------------------------------------
+# GPT-2's published weights. tests/against_pytorch.py compares them with Hugging
+# Face's GPT-2. These need no download.
+# ---------------------------------------------------------------------------
+
+def _gpt2_file(path, vocab=11, d=6, dtype=np.float32, prefix="", drop=(), **extra):
+    """Writes a tiny GPT-2 checkpoint with random weights, and returns its arrays."""
+    rng = np.random.default_rng(3)
+    shapes = {"wte.weight": (vocab, d), "wpe.weight": (5, d), "ln_f.weight": (d,), "ln_f.bias": (d,)}
+    for i in range(2):
+        shapes |= {f"h.{i}.{name}": shape for name, shape in {
+            "ln_1.weight": (d,), "ln_1.bias": (d,), "attn.c_attn.weight": (d, 3 * d), "attn.c_attn.bias": (3 * d,),
+            "attn.c_proj.weight": (d, d), "attn.c_proj.bias": (d,), "ln_2.weight": (d,), "ln_2.bias": (d,),
+            "mlp.c_fc.weight": (d, 4 * d), "mlp.c_fc.bias": (4 * d,), "mlp.c_proj.weight": (4 * d, d),
+            "mlp.c_proj.bias": (d,)}.items()}
+        extra[f"h.{i}.attn.bias"] = np.tril(np.ones((5, 5), dtype=bool))      # the causal mask, in older files
+    tensors = {name: rng.standard_normal(shape).astype(dtype) for name, shape in shapes.items()} | extra
+    header, body = {"__metadata__": {"format": "pt"}}, b""
+    for name, array in tensors.items():
+        if name in drop:
+            continue
+        kind = {"float64": "F64", "float32": "F32", "float16": "F16", "bool": "BOOL"}[array.dtype.name]
+        header[prefix + name] = {"dtype": kind, "shape": list(array.shape), "data_offsets": [len(body), len(body) + array.nbytes]}
+        body += array.tobytes()
+    text = json.dumps(header).encode()
+    with open(path, "wb") as f:
+        f.write(len(text).to_bytes(8, "little") + text + body)
+    return tensors
+
+
+def test_gradients_with_attention_biases_and_tied_weights():
+    from glassbox.gpt2 import load_gpt2
+    with tempfile.TemporaryDirectory() as folder:
+        path = os.path.join(folder, "model.safetensors")
+        _gpt2_file(path, dtype=np.float64)
+        m = load_gpt2(path, n_heads=2)
+    idx, tgt = np.random.default_rng(0).integers(0, 11, size=(2, 2, 5))
+    logits, _ = m.forward(idx, tgt)
+    m.backward()
+    # A key's bias has no effect, because the softmax cancels it, so its gradient is only rounding.
+    keys = {id(head.bk) for block in m.blocks for head in block.attn.heads}
+    checked = 0
+    for p, g in [(p, g.copy()) for p, g in m.params_and_grads()]:
+        assert p.dtype == g.dtype == np.float64
+        if id(p) in keys:
+            assert np.max(np.abs(g)) < 1e-14
+        else:
+            numeric = numerical_grad(lambda _: float(m.forward(idx, tgt)[1]), p)
+            # against the largest one: some of these are so small that the numerical one is mostly error
+            assert np.max(np.abs(g - numeric)) < 1e-6 * np.max(np.abs(g)), p.shape
+            checked += 1
+    # the two embeddings, ln_f's gain and bias, then per block: two of those, Wo and its bias, the
+    # feed-forward's two weights and biases, and for each of 2 heads its Wq, Wk, Wv, bq and bv
+    assert checked == 4 + 2 * (4 + 2 + 4 + 2 * 5)
+    m.reset_cache()
+    cached = [m.forward_cached(idx[:, t:t + 1], t) for t in range(5)]
+    assert np.allclose(np.concatenate(cached, axis=1), logits, rtol=0, atol=1e-12)
+
+
+def test_grouped_query_attention_has_no_biases():
+    try:
+        GPT(7, d_model=8, n_heads=2, n_layers=1, block_size=5, n_kv_heads=1, attn_bias=True)
+        raise AssertionError("this should have been refused")
+    except ValueError as error:
+        assert "attn_bias" in str(error)
+
+
+def test_a_gpt2_checkpoint_fills_every_weight():
+    from glassbox.gpt2 import load_gpt2, read_safetensors
+    with tempfile.TemporaryDirectory() as folder:
+        path = os.path.join(folder, "model.safetensors")
+        tensors = _gpt2_file(path, prefix="transformer.")
+        read = {name: array.copy() for name, array in read_safetensors(path).items()}
+        assert read.keys() == {"transformer." + name for name in tensors}
+        assert all(np.array_equal(read["transformer." + name], array) for name, array in tensors.items())
+        m = load_gpt2(path, n_heads=2)
+        assert (len(m.blocks), m.block_size, m.tie_weights) == (2, 5, True)
+        block = m.blocks[1]
+        for ours, name in ((block.ln1.gamma, "ln_1.weight"), (block.ln1.beta, "ln_1.bias"),
+                           (block.ln2.gamma, "ln_2.weight"), (block.ln2.beta, "ln_2.bias"),
+                           (block.attn.Wo, "attn.c_proj.weight"), (block.attn.bo, "attn.c_proj.bias"),
+                           (block.ff.W1, "mlp.c_fc.weight"), (block.ff.b1, "mlp.c_fc.bias"),
+                           (block.ff.W2, "mlp.c_proj.weight"), (block.ff.b2, "mlp.c_proj.bias")):
+            assert np.array_equal(ours, tensors["h.1." + name]), name
+        # Head 1 of layer 1: the second half of each third of the joined matrix.
+        joined, head = tensors["h.1.attn.c_attn.weight"], block.attn.heads[1]
+        assert np.array_equal(head.Wq, joined[:, 3:6]) and np.array_equal(head.Wk, joined[:, 9:12])
+        assert np.array_equal(head.Wv, joined[:, 15:18])
+        assert np.array_equal(head.bk, tensors["h.1.attn.c_attn.bias"][9:12])
+        idx, tgt = np.random.default_rng(0).integers(0, 11, size=(2, 1, 5))
+        m.forward(idx, tgt); m.backward()
+        floats = sum(array.size for array in tensors.values() if array.dtype == np.float32)
+        assert sum(p.size for p, _ in m.params_and_grads()) == floats
+
+
+def test_a_checkpoint_that_doesnt_fit_is_refused():
+    from glassbox.gpt2 import fetch_weights, load_gpt2
+    spare = {"h.0.attn.rotary": np.zeros(3, dtype=np.float32)}
+    halves = {"h.0.half": np.zeros(3, dtype=np.float16)}
+    with tempfile.TemporaryDirectory() as folder:
+        path = os.path.join(folder, "model.safetensors")
+        for given, error, words in (({"drop": ("h.1.ln_2.bias",)}, KeyError, "h.1.ln_2.bias"),
+                                    (spare, ValueError, "h.0.attn.rotary"), (halves, ValueError, "F16")):
+            _gpt2_file(path, **given)
+            try:
+                load_gpt2(path, n_heads=2)
+                raise AssertionError(f"{words} should have been refused")
+            except error as found:
+                assert words in str(found)
+        try:
+            fetch_weights(path)
+            raise AssertionError("these aren't the published weights")
+        except ValueError as found:
+            assert "SHA-256" in str(found)
+
+
+def test_the_gpt2_command_continues_the_prompt():
+    from glassbox import gpt2, gpt2_tokens
+    with tempfile.TemporaryDirectory() as folder:
+        weights, merges = (os.path.join(folder, name) for name in ("model.safetensors", "merges.bpe"))
+        _gpt2_file(weights, vocab=259, d=64)         # 256 bytes, two merges and <|endoftext|>
+        with open(merges, "w", encoding="utf-8", newline="\n") as f:
+            f.write("#version: 0.2\nt h\nth e\n")
+        hashes = []
+        for path in (weights, merges):
+            with open(path, "rb") as f:
+                hashes.append(hashlib.sha256(f.read()).hexdigest())
+        printed = io.StringIO()
+        with (mock.patch.object(gpt2, "FOLDER", folder), mock.patch.object(gpt2, "WEIGHTS_SHA256", hashes[0]),
+              mock.patch.object(gpt2_tokens, "MERGES_SHA256", hashes[1]), contextlib.redirect_stdout(printed),
+              mock.patch("sys.argv", ["gpt2", "the", "--tokens", "3", "--temperature", "0"])):
+            gpt2.main()
+        model, tokenizer = gpt2.load_gpt2(weights), gpt2.GPT2Tokenizer.load(merges)
+    ids = tokenizer.encode("the")
+    assert len(ids) == len(model.blocks[0].attn.heads) == 1
+    for _ in range(3):
+        ids.append(int(np.argmax(model.forward(np.array([ids]))[0][0, -1])))
+    assert printed.getvalue() == tokenizer.decode(ids) + "\n"
 
 
 # ---------------------------------------------------------------------------

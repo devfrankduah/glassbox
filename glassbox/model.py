@@ -173,14 +173,16 @@ class Block:
     """
 
     def __init__(self, d_model, n_heads, rng, norm="layernorm", ff="gelu",
-                 rope=None, n_kv_heads=None):
+                 rope=None, n_kv_heads=None, attn_bias=False):
         self.ln1 = _make_norm(norm, d_model)
         # Grouped-Query Attention when n_kv_heads is set and smaller than
         # n_heads; otherwise ordinary multi-head attention.
         if n_kv_heads is not None and n_kv_heads != n_heads:
+            if attn_bias:
+                raise ValueError("attn_bias needs ordinary attention, without n_kv_heads")
             self.attn = GroupedQueryAttention(d_model, n_heads, n_kv_heads, rng, rope=rope)
         else:
-            self.attn = MultiHeadAttention(d_model, n_heads, rng, rope=rope)
+            self.attn = MultiHeadAttention(d_model, n_heads, rng, rope=rope, bias=attn_bias)
         self.ln2 = _make_norm(norm, d_model)
         self.ff = SwiGLU(d_model, rng) if ff == "swiglu" else FeedForward(d_model, rng)
         self._norm_grads = {}   # per-instance; filled during backward
@@ -259,13 +261,15 @@ class GPT:
     point of this project: it shows understanding of how transformers actually
     evolved, not just one fixed recipe.
 
-    Individual options can also be set explicitly to mix and match.
+    Individual options can also be set explicitly to mix and match. GPT-2's
+    published weights also need attn_bias=True and tie_weights=True, which
+    gpt2.py sets.
     """
 
     def __init__(self, vocab_size, d_model=64, n_heads=4, n_layers=2,
                  block_size=32, seed=0, arch="gpt2",
                  norm=None, ff=None, use_rope=None, tie_weights=None,
-                 n_kv_heads=None):
+                 n_kv_heads=None, attn_bias=False):
         rng = np.random.default_rng(seed)
         self.vocab_size = vocab_size
         self.block_size = block_size
@@ -302,7 +306,7 @@ class GPT:
             self.pos_emb = (rng.standard_normal((block_size, d_model)) * 0.02).astype(np.float32)
 
         self.blocks = [Block(d_model, n_heads, rng, norm=norm, ff=ff, rope=self.rope,
-                             n_kv_heads=n_kv_heads)
+                             n_kv_heads=n_kv_heads, attn_bias=attn_bias)
                        for _ in range(n_layers)]
         self.n_kv_heads = n_kv_heads
         self.ln_f = _make_norm(norm, d_model)

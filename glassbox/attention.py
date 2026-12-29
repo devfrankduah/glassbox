@@ -48,13 +48,18 @@ class SelfAttentionHead:
     and the three projections -- all using the verified primitive ops.
     """
 
-    def __init__(self, d_model, head_dim, rng, rope=None):
+    def __init__(self, d_model, head_dim, rng, rope=None, bias=False):
         # small random init scaled by 1/sqrt(d) (a standard, stable choice)
         scale = 1.0 / np.sqrt(d_model)
         self.Wq = (rng.standard_normal((d_model, head_dim)) * scale).astype(np.float32)
         self.Wk = (rng.standard_normal((d_model, head_dim)) * scale).astype(np.float32)
         self.Wv = (rng.standard_normal((d_model, head_dim)) * scale).astype(np.float32)
         self.head_dim = head_dim
+        # GPT-2's own weights add a constant vector to q, k and v. Models trained here
+        # do without, like Llama.
+        self.bias = bias
+        if bias:
+            self.bq, self.bk, self.bv = (np.zeros(head_dim, dtype=np.float32) for _ in range(3))
         # optional Rotary Position Embedding: if given, Q and K are rotated by
         # position before computing attention scores (Llama-style). If None,
         # the model relies on the learned positional embedding instead (GPT-2).
@@ -71,6 +76,8 @@ class SelfAttentionHead:
         self.q = self.mq.forward(x, self.Wq)      # (B,T,hd)
         self.k = self.mk.forward(x, self.Wk)
         self.v = self.mv.forward(x, self.Wv)
+        if self.bias:
+            self.q, self.k, self.v = self.q + self.bq, self.k + self.bk, self.v + self.bv
 
         # RoPE: rotate q and k by position (applied to the last dim, T on -2)
         if self.rope is not None:
@@ -114,6 +121,10 @@ class SelfAttentionHead:
             dq = self.rope.backward(dq)
             dk = self.rope.backward(dk)
 
+        # a bias is added at every position, so its gradient is the sum over them
+        if self.bias:
+            self.dbq, self.dbk, self.dbv = (d.sum(axis=(0, 1)) for d in (dq, dk, dv))
+
         # back through the three projections; sum the dx contributions
         dx_q, dWq = self.mq.backward(dq)
         dx_k, dWk = self.mk.backward(dk)
@@ -122,9 +133,10 @@ class SelfAttentionHead:
         return dx_q + dx_k + dx_v
 
     def params_and_grads(self):
-        return [
-            (self.Wq, self.dWq), (self.Wk, self.dWk), (self.Wv, self.dWv),
-        ]
+        pg = [(self.Wq, self.dWq), (self.Wk, self.dWk), (self.Wv, self.dWv)]
+        if self.bias:
+            pg += [(self.bq, self.dbq), (self.bk, self.dbk), (self.bv, self.dbv)]
+        return pg
 
     # ------------------------------------------------------------------
     # KV-cache path (inference only)
@@ -145,6 +157,8 @@ class SelfAttentionHead:
         q = x_last @ self.Wq            # (B,1,hd)
         k = x_last @ self.Wk
         v = x_last @ self.Wv
+        if self.bias:
+            q, k, v = q + self.bq, k + self.bk, v + self.bv
 
         # RoPE: rotate q,k by THIS position's angle.
         if self.rope is not None:
@@ -187,13 +201,16 @@ class MultiHeadAttention:
     them with an output projection.
     """
 
-    def __init__(self, d_model, n_heads, rng, rope=None):
+    def __init__(self, d_model, n_heads, rng, rope=None, bias=False):
         assert d_model % n_heads == 0, "d_model must divide evenly into heads"
         self.head_dim = d_model // n_heads
-        self.heads = [SelfAttentionHead(d_model, self.head_dim, rng, rope=rope)
+        self.heads = [SelfAttentionHead(d_model, self.head_dim, rng, rope=rope, bias=bias)
                       for _ in range(n_heads)]
         scale = 1.0 / np.sqrt(d_model)
         self.Wo = (rng.standard_normal((d_model, d_model)) * scale).astype(np.float32)
+        self.bias = bias
+        if bias:
+            self.bo = np.zeros(d_model, dtype=np.float32)
         self.n_heads = n_heads
 
     def forward(self, x):
@@ -201,9 +218,12 @@ class MultiHeadAttention:
         concat = np.concatenate(self.head_outs, axis=-1)      # (B,T,C)
         self.mo = Matmul()
         self.concat = concat
-        return self.mo.forward(concat, self.Wo)
+        out = self.mo.forward(concat, self.Wo)
+        return out + self.bo if self.bias else out
 
     def backward(self, dout):
+        if self.bias:
+            self.dbo = dout.sum(axis=(0, 1))
         dconcat, self.dWo = self.mo.backward(dout)            # (B,T,C)
         # split the concat gradient back to each head and sum their input grads
         splits = np.split(dconcat, self.n_heads, axis=-1)
@@ -219,6 +239,8 @@ class MultiHeadAttention:
 
     def params_and_grads(self):
         pg = [(self.Wo, self.dWo)]
+        if self.bias:
+            pg.append((self.bo, self.dbo))
         for h in self.heads:
             pg.extend(h.params_and_grads())
         return pg
@@ -242,8 +264,8 @@ class MultiHeadAttention:
         optimization that makes real LLM generation fast."""
         outs = [h.forward_cached(x_last, pos, max_context=max_context) for h in self.heads]
         concat = np.concatenate(outs, axis=-1)          # (B,1,C)
-        m = Matmul()
-        return m.forward(concat, self.Wo)
+        out = concat @ self.Wo
+        return out + self.bo if self.bias else out
 
     def kv_cache_nbytes(self):
         """Bytes held by the KV cache: one K and one V per head per position."""
