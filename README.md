@@ -11,8 +11,9 @@ written by hand and checked against a numerical gradient. The same code builds
 a GPT-2 style model or a Llama style one, trains on a CPU, generates with a KV
 cache, and draws each attention head as a heatmap.
 
-It's for learning. The models are small and trained from scratch, and it can't load
-a published model's weights. Two experiments use it: one compares
+It's for learning, and the models it trains are small. The same code also runs the smallest
+[GPT-2 that OpenAI published](#write-with-the-real-gpt-2), and every layer of it matches
+PyTorch. Two experiments use it: one compares
 [characters with BPE tokens](#characters-or-bpe-tokens), the other asks
 [what a linear probe reads from each layer](#what-does-a-linear-probe-read-from-each-layer).
 
@@ -68,6 +69,20 @@ run from the repo root:
 | `python -m glassbox.web` | serves a local dashboard at http://localhost:8000 (change the port with `--port`) |
 | `python -m pytest tests -q` | runs the full test suite |
 
+## Write with the real GPT-2
+
+```text
+$ python -m glassbox.gpt2 "The three laws of robotics are"
+The three laws of robotics are similar.
+
+First, if you're flying with a rocket, you can fly with a robot, and if you're flying alone (with an autonomous vehicle) you can move with one or more
+```
+
+The first time, this downloads GPT-2's weights (548 MB) and checks them. It still needs nothing
+but NumPy: the tokens come from a copy of [cleave](https://github.com/devfrankduah/cleave), and the
+model is the same code that the demo trains. GPT-2 continues a text and doesn't answer questions.
+[docs/gpt2.md](docs/gpt2.md) says how the weights fit, and how each layer was compared with PyTorch.
+
 ## Use it as a library
 
 From the cloned folder:
@@ -94,11 +109,12 @@ print(generate(model, ds, text[:8], 200))
 | Feed-forward      | GELU MLP           | SwiGLU                      |
 | Output projection | its own matrix     | tied to the token embedding |
 
-Each piece can also be set on its own (`norm`, `ff`, `use_rope`,
-`tie_weights`). Pass `n_kv_heads` smaller than `n_heads` for grouped-query
-attention, where several query heads share one key and value head.
-`generate_cached` keeps a KV cache and, within the context window, produces
-the same text as `generate` for the same seed.
+Each piece can also be set on its own (`norm`, `ff`, `use_rope`, `tie_weights`,
+and `attn_bias` for the biases that GPT-2's own weights have). Pass
+`n_kv_heads` smaller than `n_heads` for grouped-query attention, where several
+query heads share one key and value head. `generate_cached` keeps a KV cache
+and, within the context window, produces the same text as `generate` for the
+same seed.
 
 `BPEDataset(text, block_size, vocab_size=512)` has the same interface as
 `CharDataset` but uses byte-level BPE tokens, so any valid Unicode text can be
@@ -129,15 +145,22 @@ below 1e-4. The checks run in float64, and training in float32.
   output projection and the feed-forward weights. The largest error is about
   1.5e-5, on the gate weight of the Llama-style model's second SwiGLU layer.
 
+- A numerical gradient only shows that the backward fits the forward. So
+  `tests/against_pytorch.py` also compares both with Hugging Face's GPT-2 and Llama on PyTorch:
+  what every layer passes on, every weight's gradient and the KV cache, on small random
+  models. CI runs it. [docs/gpt2.md](docs/gpt2.md) has the results.
+
 ## The test behind each claim
 
-All tests are in `tests/test_glassbox.py`. `python tests/readme_claims.py` checks
+These tests are in `tests/test_glassbox.py`. `python tests/readme_claims.py` checks
 that every claim here names a test that exists, and CI runs it.
 
 | Claim | Test |
 | ----- | ---- |
 | Each primitive's backward matches a numerical gradient: matmul, softmax, LayerNorm, GELU and the fused softmax cross-entropy | `test_all_primitive_gradients_pass` |
 | So do RMSNorm, RoPE, SwiGLU, multi-head attention, grouped-query attention with its four weights, and every weight in both full models: the embeddings, the norms, each head's query, key and value, the output projection and the feed-forward layer | `test_rmsnorm_gradient`, `test_rope_gradient_and_norm_preserving`, `test_swiglu_gradient`, `test_attention_input_gradient`, `test_gqa_gradient`, `test_gqa_weight_gradients`, `test_full_model_gradient`, `test_full_model_gradient_llama` |
+| With biases in attention and one matrix for reading and writing, as GPT-2 has them, every weight's gradient matches too | `test_gradients_with_attention_biases_and_tied_weights` |
+| A GPT-2 checkpoint fills every weight of the model. One with a missing weight, a spare one or other bytes than the published ones is refused | `test_a_gpt2_checkpoint_fills_every_weight`, `test_a_checkpoint_that_doesnt_fit_is_refused` |
 | The causal mask is lower-triangular, and each row of attention is a distribution over its own position and earlier ones | `test_causal_mask_is_lower_triangular`, `test_attention_weights_are_causal_and_normalized` |
 | RoPE keeps vector lengths, and a query-key dot product depends only on the distance between them | `test_rope_gradient_and_norm_preserving`, `test_rope_dot_product_depends_only_on_relative_position` |
 | The Llama preset uses RMSNorm, RoPE, SwiGLU and a tied output projection, and both presets learn | `test_llama_arch_learns`, `test_weight_tying_shares_embedding`, `test_model_actually_learns` |
@@ -166,6 +189,8 @@ Each file in `glassbox/` holds one idea.
 | `glassbox/optimizer.py`                | Adam with bias correction                                                                            |
 | `glassbox/data.py`                     | character and BPE datasets, training loop, sampling with and without the cache                       |
 | `glassbox/bpe.py`                      | byte-level BPE tokenizer, vendored from cleave (the source commit is in the file)                    |
+| `glassbox/gpt2.py`                     | loads GPT-2's published weights and writes with them                                                 |
+| `glassbox/gpt2_tokens.py`              | GPT-2's own tokens, vendored from cleave too                                                         |
 | `glassbox/gradcheck.py`                | numerical gradients and the relative-error check                                                     |
 | `glassbox/interpret.py`                | attention heatmaps as SVG, a plain-language read of each head, the residual stream and linear probes |
 | `glassbox/web.py`                      | the dashboard: train with live loss over Server-Sent Events, generate, inspect                       |
@@ -173,8 +198,10 @@ Each file in `glassbox/` holds one idea.
 | `experiments/char_vs_bpe.py`           | the characters-or-BPE comparison below                                                               |
 | `experiments/probe_layers.py`          | the linear-probe experiment below                                                                    |
 | `docs/concepts/kv-cache.md`            | how the KV cache works, and what grouped-query attention saves                                       |
+| `docs/gpt2.md`                         | how GPT-2's weights fit this model, and the comparison with PyTorch                                  |
 | `notebooks/train_glassbox_colab.ipynb` | the same code on Colab, with a larger model and more data                                            |
 | `tests/test_glassbox.py`               | every test the claims table names, and more; runs with or without pytest                             |
+| `tests/against_pytorch.py`             | compares every layer and gradient with PyTorch; needs `torch` and `transformers`                     |
 | `tests/readme_claims.py`               | checks that every claim in the table names a test that exists                                        |
 | `Makefile`                             | `make gradcheck`, `make demo`, `make test` and `make web`                                            |
 
@@ -309,8 +336,9 @@ differently.
   positions and slides the KV window, so it predicts much worse there, and the two
   can give different text.
 - There's no dropout and no learning-rate schedule.
-- A trained model can't be saved, and a published one can't be loaded. Only the BPE
-  tokenizer has `save` and `load`.
+- A model you trained can't be saved, and GPT-2's are the only published weights it can load.
+- GPT-2 runs on the CPU here, one attention head at a time: about 10 seconds for 40 tokens on two
+  cores, loading included.
 - Multi-head attention loops over its heads, which is easier to read than one
   batched tensor op and slower. Grouped-query attention is batched.
 - NumPy on a CPU is slow. The Colab notebook trains a larger config, still on the
