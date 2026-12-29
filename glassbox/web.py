@@ -14,13 +14,11 @@ What it does:
 Standard library only (http.server) -- no framework, no build step. Training a
 tiny model is a few seconds on a CPU, which is why this works live.
 
-HONEST NOTE: this dashboard's rendered appearance can't be verified from a
-headless sandbox; the backend (training, generation, attention data, valid SVG)
-is tested, but the visual is confirmed by opening it in a browser.
+The tests cover what the server does (training, generation, attention data and
+valid SVG). How the page looks isn't tested: open it in a browser for that.
 
 Scope: trains its own small model in-process (no GPU, no external model). It's
-an exploration tool for the from-scratch model, mirroring the RAG/Crucible
-dashboards in spirit.
+an exploration tool for the from-scratch model.
 """
 
 from __future__ import annotations
