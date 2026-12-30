@@ -1,0 +1,49 @@
+name: gpt2
+
+# Loads the GPT-2 that OpenAI published, writes a text with it, and repeats the comparison in
+# docs/gpt2.md: every layer, every gradient and the KV cache against Hugging Face's GPT-2, which
+# runs on PyTorch. That's a 548 MB download and several minutes, so it runs when someone starts
+# it by hand, and when a pull request changes this file. A run's page shows what it printed.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: [ .github/workflows/gpt2.yml ]
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash           # with pipefail, so that tee doesn't hide a failure
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Write a text with GPT-2, with nothing installed but NumPy
+        run: |
+          pip install numpy
+          mkdir gpt2-run
+          python -m glassbox.gpt2 "The three laws of robotics are" | tee gpt2-run/writing.txt
+      - name: Install PyTorch and transformers
+        run: |
+          pip install torch==2.16.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install transformers==5.27.1
+      - name: Compare with Hugging Face's GPT-2
+        run: python tests/against_pytorch.py --gpt2 | tee gpt2-run/comparison.txt
+      - name: Show both on the run's page
+        if: always()
+        run: |
+          for part in writing comparison; do
+            printf '```text\n%s\n```\n' "$(cat gpt2-run/$part.txt)" >> "$GITHUB_STEP_SUMMARY"
+          done
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: gpt2-run
+          path: gpt2-run/
