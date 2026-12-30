@@ -15,9 +15,11 @@ typical size (its root mean square). It exits with 1 if one is over its limit.
 The limits. In 64-bit numbers rounding is about 1e-16 a step, so a wrong formula would
 stand out: the limit is 1e-9. Llama's rotary angles are always in 32 bits, here and there,
 and so are Hugging Face's norms and softmax for it. For this test both are made to use 64.
-The published GPT-2 is also compared in 32-bit numbers, as people run it. There a difference
-can be rounding, so it has no limit. The last lines show how far each program's own numbers
-move between 32 and 64 bits, to compare with how far apart the two programs are.
+The published GPT-2 has far more numbers to add up, and a few of its gradients are far larger
+than the rest, so its limit is 1e-8. It's also compared in 32-bit numbers, as people run it.
+There a difference can be rounding, so it has no limit. The last lines show how far each
+program's own numbers move between 32 and 64 bits, to compare with how far apart the two
+programs are.
 """
 
 import argparse
@@ -280,7 +282,7 @@ def compare_published(folder):
     GPT2Config().save_pretrained(folder)
     failed, narrow = [], {}
     # All of the 1,024 tokens it can read, and half in 64 bits, which takes 8 GB as it is
-    for dtype, lengths, limit in ((torch.float32, (1024, 512), np.inf), (torch.float64, (512,), 1e-9)):
+    for dtype, lengths, limit in ((torch.float32, (1024, 512), np.inf), (torch.float64, (512,), 1e-8)):
         bits = f"{str(dtype)[-2:]}-bit"
         theirs = GPT2LMHeadModel.from_pretrained(folder, dtype=dtype, attn_implementation="eager").eval()
         path = published

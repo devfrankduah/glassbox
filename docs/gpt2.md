@@ -85,7 +85,13 @@ Each number is again the largest difference anywhere, divided by the typical siz
 | code | 32-bit | 1,024 | 2e-3 | 6e-5 | 0.8 | 4e-4 |
 | other languages | 32-bit | 1,024 | 5e-4 | 2e-5 | 2.6 | 5e-4 |
 
-The 64-bit rows say that both programs compute the same thing. The 32-bit gradients look wrong and aren't.
+The 64-bit rows say that both programs compute the same thing. Their limit was 1e-9 at first, and these
+numbers stayed under it. The first run on GitHub's machines didn't: one gradient was 1.1e-9 apart, for
+the text in other languages. In 32 bits the same gradients were 1.0 apart, so the gap got 900 million times smaller.
+Rounding gets 540 million times smaller from 32 to 64 bits, and a wrong formula stays as wrong as it was. So
+that was rounding, and the limit for this part is now 1e-8.
+
+The 32-bit gradients look wrong and aren't.
 To see whose rounding that is, the script also compares each program with itself, on 512 tokens of English.
 Where a row stands for all 12 layers, it gives the worst of them:
 
@@ -104,7 +110,9 @@ number was 70 and 160 times the typical one.
 Both also write the same text. After each of five prompts they took the likeliest token 100 times and
 ended up with the same 100 tokens, in 32 and in 64 bits.
 
-This part needs the download and about 9 GB of memory, so CI doesn't run it. To repeat it:
+This part needs the download and about 9 GB of memory, so CI leaves it out. A
+[workflow of its own](https://github.com/devfrankduah/glassbox/actions/workflows/gpt2.yml) runs it on
+GitHub when someone starts it. Open a run to see what it printed. To repeat it on your own machine:
 
 ```bash
 pip install torch transformers
