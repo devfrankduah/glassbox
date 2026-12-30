@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 400" width="860" height="400" role="img" font-family="system-ui, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title>The best guess after each layer: them after layers 9 and 10, and Mary from layer 11 on</title>
+<rect width="100%" height="100%" rx="6" fill="#1d1f2b"/>
+<text x="24.0" y="34.0" font-size="13" fill="#f3f1ea" text-anchor="start">Stopped after</text>
+<text x="150.0" y="34.0" font-size="13" fill="#f3f1ea" text-anchor="start">GPT-2&#x27;s best guess, and how sure it is</text>
+<text x="836.0" y="34.0" font-size="13" fill="#f3f1ea" text-anchor="end">Mary&#x27;s place in the list</text>
+<text x="24.0" y="64.0" font-size="13" fill="#a9adbb" text-anchor="start">no layer</text>
+<text x="150.0" y="64.0" font-size="13" fill="#f3f1ea" text-anchor="start">destro</text>
+<rect x="250.0" y="52.0" width="275.2" height="16.0" rx="3" fill="#a9adbb" fill-opacity="0.550"/>
+<text x="533.2" y="64.0" font-size="12" fill="#a9adbb" text-anchor="start">74%</text>
+<text x="836.0" y="64.0" font-size="13" fill="#a9adbb" text-anchor="end">43,494</text>
+<text x="24.0" y="90.0" font-size="13" fill="#a9adbb" text-anchor="start">layer 1</text>
+<text x="150.0" y="90.0" font-size="13" fill="#f3f1ea" text-anchor="start">get</text>
+<rect x="250.0" y="78.0" width="60.7" height="16.0" rx="3" fill="#a9adbb" fill-opacity="0.550"/>
+<text x="318.7" y="90.0" font-size="12" fill="#a9adbb" text-anchor="start">16%</text>
+<text x="836.0" y="90.0" font-size="13" fill="#a9adbb" text-anchor="end">5,778</text>
+<text x="24.0" y="116.0" font-size="13" fill="#a9adbb" text-anchor="start">layer 2</text>
+<text x="150.0" y="116.0" font-size="13" fill="#f3f1ea" text-anchor="start">get</text>
+<rect x="250.0" y="104.0" width="59.8" height="16.0" rx="3" fill="#a9adbb" fill-opacity="0.550"/>
+<text x="317.8" y="116.0" font-size="12" fill="#a9adbb" text-anchor="start">16%</text>
+<text x="836.0" y="116.0" font-size="13" fill="#a9adbb" text-anchor="end">4,585</text>
+<text x="24.0" y="142.0" font-size="13" fill="#a9adbb" text-anchor="start">layer 3</text>
+<text x="150.0" y="142.0" font-size="13" fill="#f3f1ea" text-anchor="start">be</text>
+<rect x="250.0" y="130.0" width="29.4" height="16.0" rx="3" fill="#a9adbb" fill-opacity="0.550"/>
+<text x="287.4" y="142.0" font-size="12" fill="#a9adbb" text-anchor="start">8%</text>
+<text x="836.0" y="142.0" font-size="13" fill="#a9adbb" text-anchor="end">2,220</text>
+<text x="24.0" y="168.0" font-size="13" fill="#a9adbb" text-anchor="start">layer 4</text>
+<text x="150.0" y="168.0" font-size="13" fill="#f3f1ea" text-anchor="start">fill</text>
+<rect x="250.0" y="156.0" width="82.0" height="16.0" rx="3" fill="#a9adbb" fill-opacity="0.550"/>
+<text x="340.0" y="168.0" font-size="12" fill="#a9adbb" text-anchor="start">22%</text>
+<text x="836.0" y="168.0" font-size="13" fill="#a9adbb" text-anchor="end">1,896</text>
+<text x="24.0" y="194.0" font-size="13" fill="#a9adbb" text-anchor="start">layer 5</text>
+<text x="150.0" y="194.0" font-size="13" fill="#f3f1ea" text-anchor="start">drink</text>
+<rect x="250.0" y="182.0" width="74.0" height="16.0" rx="3" fill="#a9adbb" fill-opacity="0.550"/>
+<text x="332.0" y="194.0" font-size="12" fill="#a9adbb" text-anchor="start">20%</text>
+<text x="836.0" y="194.0" font-size="13" fill="#a9adbb" text-anchor="end">2,624</text>
+<text x="24.0" y="220.0" font-size="13" fill="#a9adbb" text-anchor="start">layer 6</text>
+<text x="150.0" y="220.0" font-size="13" fill="#f3f1ea" text-anchor="start">drink</text>
+<rect x="250.0" y="208.0" width="113.2" height="16.0" rx="3" fill="#a9adbb" fill-opacity="0.550"/>
+<text x="371.2" y="220.0" font-size="12" fill="#a9adbb" text-anchor="start">31%</text>
+<text x="836.0" y="220.0" font-size="13" fill="#a9adbb" text-anchor="end">1,741</text>
+<text x="24.0" y="246.0" font-size="13" fill="#a9adbb" text-anchor="start">layer 7</text>
+<text x="150.0" y="246.0" font-size="13" fill="#f3f1ea" text-anchor="start">accompany</text>
+<rect x="250.0" y="234.0" width="101.5" height="16.0" rx="3" fill="#a9adbb" fill-opacity="0.550"/>
+<text x="359.5" y="246.0" font-size="12" fill="#a9adbb" text-anchor="start">27%</text>
+<text x="836.0" y="246.0" font-size="13" fill="#a9adbb" text-anchor="end">1,529</text>
+<text x="24.0" y="272.0" font-size="13" fill="#a9adbb" text-anchor="start">layer 8</text>
+<text x="150.0" y="272.0" font-size="13" fill="#f3f1ea" text-anchor="start">the</text>
+<rect x="250.0" y="260.0" width="179.3" height="16.0" rx="3" fill="#a9adbb" fill-opacity="0.550"/>
+<text x="437.3" y="272.0" font-size="12" fill="#a9adbb" text-anchor="start">48%</text>
+<text x="836.0" y="272.0" font-size="13" fill="#a9adbb" text-anchor="end">316</text>
+<text x="24.0" y="298.0" font-size="13" fill="#a9adbb" text-anchor="start">layer 9</text>
+<text x="150.0" y="298.0" font-size="13" fill="#f3f1ea" text-anchor="start">them</text>
+<rect x="250.0" y="286.0" width="309.5" height="16.0" rx="3" fill="#a9adbb" fill-opacity="0.550"/>
+<text x="567.5" y="298.0" font-size="12" fill="#a9adbb" text-anchor="start">84%</text>
+<text x="836.0" y="298.0" font-size="13" fill="#a9adbb" text-anchor="end">24</text>
+<text x="24.0" y="324.0" font-size="13" fill="#a9adbb" text-anchor="start">layer 10</text>
+<text x="150.0" y="324.0" font-size="13" fill="#f3f1ea" text-anchor="start">them</text>
+<rect x="250.0" y="312.0" width="280.3" height="16.0" rx="3" fill="#a9adbb" fill-opacity="0.550"/>
+<text x="538.3" y="324.0" font-size="12" fill="#a9adbb" text-anchor="start">76%</text>
+<text x="836.0" y="324.0" font-size="13" fill="#a9adbb" text-anchor="end">2</text>
+<text x="24.0" y="350.0" font-size="13" fill="#a9adbb" text-anchor="start">layer 11</text>
+<text x="150.0" y="350.0" font-size="13" fill="#f3f1ea" text-anchor="start">Mary</text>
+<rect x="250.0" y="338.0" width="224.6" height="16.0" rx="3" fill="#338ced"/>
+<text x="482.6" y="350.0" font-size="12" fill="#a9adbb" text-anchor="start">61%</text>
+<text x="836.0" y="350.0" font-size="13" fill="#f3f1ea" text-anchor="end">1</text>
+<text x="24.0" y="376.0" font-size="13" fill="#a9adbb" text-anchor="start">layer 12</text>
+<text x="150.0" y="376.0" font-size="13" fill="#f3f1ea" text-anchor="start">Mary</text>
+<rect x="250.0" y="364.0" width="165.0" height="16.0" rx="3" fill="#338ced"/>
+<text x="423.0" y="376.0" font-size="12" fill="#a9adbb" text-anchor="start">45%</text>
+<text x="836.0" y="376.0" font-size="13" fill="#f3f1ea" text-anchor="end">1</text>
+</svg>

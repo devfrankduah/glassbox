@@ -103,6 +103,43 @@ def test_the_recording_shows_what_the_run_printed():
         with open(os.path.join(ROOT, page), encoding="utf-8") as f:
             assert text in f.read(), page
 
+def test_the_page_about_one_sentence_shows_what_the_run_found():
+    import importlib.util
+    import json
+    import xml.dom.minidom as MD
+    spec = importlib.util.spec_from_file_location("follow_sentence", os.path.join(ROOT, "docs", "follow_sentence.py"))
+    follow = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(follow)
+    found = json.loads(follow.NUMBERS.read_text(encoding="utf-8"))
+    for name, draw in follow.PICTURES.items():
+        drawn = (follow.HERE / name).read_text(encoding="utf-8")
+        assert drawn == draw(found), name
+        MD.parseString(drawn)
+    mary, chances, swapped = (found["place of Mary"], *(dict(map(tuple, part["next"])) for part in (found, found["swapped"])))
+    heads = {(each["layer"], each["head"]): each for each in found["heads"]}
+    most = sorted(heads, key=lambda at: -heads[at]["looks at"][mary])
+    assert len(heads) == 144 and tuple(most[:2]) == follow.HEADS[:2]
+    without = [heads[at]["Mary without it"] for at in follow.HEADS]
+    assert min(without[:2]) > chances[" Mary"] > without[2]
+    assert max(chances, key=chances.get) == " Mary" and max(swapped, key=swapped.get) == " John"
+    with open(os.path.join(ROOT, "docs", "one-sentence.md"), encoding="utf-8") as f:
+        page = " ".join(f.read().split())
+    rounds, numbers = found["rounds"], dict(map(tuple, found["tokens"]))
+    look, share = [heads[at]["looks at"][mary] for at in follow.HEADS], follow.percent
+    for claim in (f"> {found['sentence']} ", f"{len(found['tokens'])} boxes", f"list of {found['vocabulary']:,} pieces",
+                  f"Mary is number {numbers[' Mary']}, and both Johns are {numbers[' John']}", f"becomes {found['width']} numbers",
+                  f"head 8 gives Mary {share(look[0])}, and without that head her chance goes up from {share(chances[' Mary'])} to {share(without[0])}",
+                  f"head 11 gives her {share(look[1])}, and without it her chance goes up to {share(without[1])}",
+                  f"head 1 gives her {share(look[2])}, and without it her chance goes down to {share(without[2])}",
+                  "it's {}, and then {} and {}. After".format(rounds[0]["best"][0].strip(), ", ".join(
+                      each["best"][0].strip() for each in rounds[1:10]), rounds[10]["best"][0].strip()),
+                  f"with {share(rounds[11]['best'][1])} and then {share(rounds[12]['best'][1])}",
+                  "from {:,} to {} after layer 9, {} after layer 10, and {} after layer 11".format(
+                      *(rounds[at]["place of Mary"] for at in (0, 9, 10, 11))),
+                  *("to: " + ", ".join(f"{word.strip()} {share(chance)}" for word, chance in part["next"][:5])
+                    for part in (found, found["swapped"])), f"goes on: *{found['goes on'].strip()}*"):
+        assert claim in page, claim
+
 def test_all_primitive_gradients_pass():
     assert run_all_checks(seed=0) is True
 

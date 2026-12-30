@@ -1,14 +1,15 @@
 name: gpt2
 
-# Loads the GPT-2 that OpenAI published, writes a text with it, and repeats the comparison in
-# docs/gpt2.md: every layer, every gradient and the KV cache against Hugging Face's GPT-2, which
-# runs on PyTorch. That's a 548 MB download and several minutes, so it runs when someone starts
-# it by hand, and when a pull request changes this file. A run's page shows what it printed.
+# Loads the GPT-2 that OpenAI published, writes a text with it, collects the numbers in
+# docs/one-sentence.md, and repeats the comparison in docs/gpt2.md: every layer, every gradient
+# and the KV cache against Hugging Face's GPT-2, which runs on PyTorch. That's a 548 MB download
+# and several minutes, so it runs when someone starts it by hand, and when a pull request changes
+# it. A run's page shows what it printed.
 
 on:
   workflow_dispatch:
   pull_request:
-    paths: [ .github/workflows/gpt2.yml ]
+    paths: [ .github/workflows/gpt2.yml, docs/follow_sentence.py ]
 
 permissions:
   contents: read
@@ -30,6 +31,8 @@ jobs:
           pip install numpy
           mkdir gpt2-run
           python -m glassbox.gpt2 "The three laws of robotics are" | tee gpt2-run/writing.txt
+      - name: Follow one sentence through it
+        run: python docs/follow_sentence.py run | tee gpt2-run/one-sentence.json
       - name: Install PyTorch and transformers
         run: |
           pip install torch==2.16.0 --index-url https://download.pytorch.org/whl/cpu

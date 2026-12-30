@@ -108,6 +108,9 @@ about 10 seconds.
 I compared every layer with PyTorch's version, on the same weights and the same text.
 [docs/gpt2.md](docs/gpt2.md) has the numbers.
 
+[**One sentence through GPT-2**](docs/one-sentence.md) shows what happens inside, in pictures with real
+numbers. It's written for people who don't program.
+
 ## Two experiments
 
 **Should a small model read characters or word pieces?** Word pieces did better. On text it hadn't

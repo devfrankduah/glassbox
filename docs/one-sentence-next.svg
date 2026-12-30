@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 194" width="860" height="194" role="img" font-family="system-ui, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title>After John gave a drink to, Mary is the likeliest. After Mary gave a drink to, it&#x27;s John</title>
+<rect width="100%" height="100%" rx="6" fill="#1d1f2b"/>
+<text x="24.0" y="34.0" font-size="13" fill="#f3f1ea" text-anchor="start">... John gave a drink to</text>
+<text x="24.0" y="64.0" font-size="13" fill="#f3f1ea" text-anchor="start">Mary</text>
+<rect x="84.0" y="52.0" width="214.1" height="16.0" rx="3" fill="#338ced"/>
+<text x="306.1" y="64.0" font-size="12" fill="#a9adbb" text-anchor="start">45%</text>
+<text x="24.0" y="90.0" font-size="13" fill="#f3f1ea" text-anchor="start">them</text>
+<rect x="84.0" y="78.0" width="101.5" height="16.0" rx="3" fill="#a9adbb" fill-opacity="0.550"/>
+<text x="193.5" y="90.0" font-size="12" fill="#a9adbb" text-anchor="start">21%</text>
+<text x="24.0" y="116.0" font-size="13" fill="#f3f1ea" text-anchor="start">the</text>
+<rect x="84.0" y="104.0" width="34.1" height="16.0" rx="3" fill="#a9adbb" fill-opacity="0.550"/>
+<text x="126.1" y="116.0" font-size="12" fill="#a9adbb" text-anchor="start">7%</text>
+<text x="24.0" y="142.0" font-size="13" fill="#f3f1ea" text-anchor="start">John</text>
+<rect x="84.0" y="130.0" width="28.8" height="16.0" rx="3" fill="#338ced"/>
+<text x="120.8" y="142.0" font-size="12" fill="#a9adbb" text-anchor="start">6%</text>
+<text x="24.0" y="168.0" font-size="13" fill="#f3f1ea" text-anchor="start">her</text>
+<rect x="84.0" y="156.0" width="21.6" height="16.0" rx="3" fill="#a9adbb" fill-opacity="0.550"/>
+<text x="113.6" y="168.0" font-size="12" fill="#a9adbb" text-anchor="start">4%</text>
+<text x="454.0" y="34.0" font-size="13" fill="#f3f1ea" text-anchor="start">... Mary gave a drink to</text>
+<text x="454.0" y="64.0" font-size="13" fill="#f3f1ea" text-anchor="start">John</text>
+<rect x="514.0" y="52.0" width="145.2" height="16.0" rx="3" fill="#338ced"/>
+<text x="667.2" y="64.0" font-size="12" fill="#a9adbb" text-anchor="start">30%</text>
+<text x="454.0" y="90.0" font-size="13" fill="#f3f1ea" text-anchor="start">them</text>
+<rect x="514.0" y="78.0" width="114.8" height="16.0" rx="3" fill="#a9adbb" fill-opacity="0.550"/>
+<text x="636.8" y="90.0" font-size="12" fill="#a9adbb" text-anchor="start">24%</text>
+<text x="454.0" y="116.0" font-size="13" fill="#f3f1ea" text-anchor="start">the</text>
+<rect x="514.0" y="104.0" width="62.1" height="16.0" rx="3" fill="#a9adbb" fill-opacity="0.550"/>
+<text x="584.1" y="116.0" font-size="12" fill="#a9adbb" text-anchor="start">13%</text>
+<text x="454.0" y="142.0" font-size="13" fill="#f3f1ea" text-anchor="start">Mary</text>
+<rect x="514.0" y="130.0" width="24.2" height="16.0" rx="3" fill="#338ced"/>
+<text x="546.2" y="142.0" font-size="12" fill="#a9adbb" text-anchor="start">5%</text>
+<text x="454.0" y="168.0" font-size="13" fill="#f3f1ea" text-anchor="start">her</text>
+<rect x="514.0" y="156.0" width="16.4" height="16.0" rx="3" fill="#a9adbb" fill-opacity="0.550"/>
+<text x="538.4" y="168.0" font-size="12" fill="#a9adbb" text-anchor="start">3%</text>
+</svg>
