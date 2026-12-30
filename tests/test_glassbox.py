@@ -72,6 +72,37 @@ def test_readme_library_example_runs_as_pasted():
     assert "steps=300" in example
     exec(compile(example.replace("steps=300", "steps=2"), "README.md", "exec"), {})
 
+def test_the_recording_shows_what_the_run_printed():
+    import importlib.util
+    import xml.dom.minidom as MD
+    spec = importlib.util.spec_from_file_location("record_gpt2", os.path.join(ROOT, "docs", "record_gpt2.py"))
+    record = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(record)
+    drawn = record.PICTURE.read_text(encoding="utf-8")
+    assert drawn == record.drawing()
+    MD.parseString(drawn)
+
+    def printed(name):
+        with open(os.path.join(ROOT, "docs", "gpt2-run", name), encoding="utf-8") as f:
+            return f.read().rstrip("\n")
+    comparison = printed("comparison.txt").split("\n")
+    assert comparison[-1] == "everything agrees" and not any(line.startswith("  FAIL") for line in comparison)
+    (_, first), *others = record.scenes()
+    assert " ".join(first[1:]).split() == printed("writing.txt").split()
+    for _, lines in others:
+        shown = 0               # of the run's lines, so that the ones left out have to add up
+        for line in lines[1:]:
+            if line.endswith(" lines left out]"):
+                shown += int(line[1:].split()[0])
+            else:
+                assert line == comparison[shown], line
+                shown += 1
+        assert shown == len(comparison)
+    text = printed("writing.txt").split("\n", 1)[1]
+    for page in ("README.md", os.path.join("docs", "gpt2.md")):
+        with open(os.path.join(ROOT, page), encoding="utf-8") as f:
+            assert text in f.read(), page
+
 def test_all_primitive_gradients_pass():
     assert run_all_checks(seed=0) is True
 

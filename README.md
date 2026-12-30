@@ -18,6 +18,13 @@ gradients take about 1,250 lines. The same code builds a model like GPT-2 or lik
 differ in details such as how they keep track of positions, and it runs
 [the real GPT-2](#write-with-the-real-gpt-2).
 
+![A terminal: glassbox writes a text with GPT-2. Then a comparison with Hugging Face's GPT-2 says
+"same" for five texts, for every layer and for the gradients of all 124,439,808
+weights](docs/gpt2-run.svg)
+
+That's from [a run on GitHub](https://github.com/devfrankduah/glassbox/actions/workflows/gpt2.yml),
+and [docs/gpt2-run](docs/gpt2-run) has everything it printed.
+
 ## Try it
 
 You need Python 3.11 or newer (`python3 --version` shows yours) and NumPy.

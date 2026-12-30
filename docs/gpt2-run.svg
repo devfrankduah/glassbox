@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 874 346" width="874" height="346" role="img" xml:space="preserve">
+<title>glassbox writes with GPT-2, and a comparison with PyTorch says that everything agrees</title>
+<style>
+text { font: 12px ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; fill: #c5c8d3; white-space: pre }
+.said { font: 14px system-ui, "Segoe UI", Helvetica, Arial, sans-serif; fill: #f3f1ea }
+.command { fill: #f3f1ea; font-weight: 600 }
+.left-out { font-family: system-ui, "Segoe UI", Helvetica, Arial, sans-serif; font-style: italic; fill: #9296a6 }
+.agrees { fill: #8fc7e8; font-weight: 600 }
+g { animation: 22s step-end 3 forwards; transform: translateX(20px) }
+@keyframes scene0 { 0.00%, 27.27% { opacity: 1 } 27.28%, 100% { opacity: 0 } }
+@keyframes scene1 { 0%, 27.27% { opacity: 0 } 27.28%, 59.09% { opacity: 1 } 59.10%, 100% { opacity: 0 } }
+@keyframes scene2 { 0%, 59.09% { opacity: 0 } 59.10%, 100.00% { opacity: 1 } }
+.scene0 { animation-name: scene0 } .scene1 { animation-name: scene1 } .scene2 { animation-name: scene2 }
+@media (prefers-reduced-motion: reduce) { g { animation: none } g:not(:last-of-type) { display: none } }
+</style>
+<rect width="100%" height="100%" rx="6" fill="#1d1f2b"/>
+<g class="scene0">
+<text class="said" y="33">The GPT-2 that OpenAI published, with nothing installed but NumPy.</text>
+<text class="command" y="59">$ python -m glassbox.gpt2 &quot;The three laws of robotics are&quot;</text>
+<text y="77">downloading GPT-2&#x27;s weights, 548 MB, once</text>
+<text y="95">The three laws of robotics are similar.</text>
+<text y="113"></text>
+<text y="131">First, if you&#x27;re flying with a rocket, you can fly with a robot, and if you&#x27;re flying alone (with an autonomous</text>
+<text y="149">vehicle) you can move with one or more</text>
+</g>
+<g class="scene1">
+<text class="said" y="33">The same weights in Hugging Face&#x27;s GPT-2, which runs on PyTorch. Do both write the same?</text>
+<text class="command" y="59">$ python tests/against_pytorch.py --gpt2</text>
+<text class="left-out" y="77">[179 lines left out]</text>
+<text y="95">the published GPT-2, writing 100 tokens after each prompt, 64-bit</text>
+<text y="113">  <tspan class="agrees">same</tspan>  &#x27;The three laws of robotics are&#x27; ... &#x27;le to move in a straight line.\n\n3. The robot must be able to&#x27;</text>
+<text y="131">  <tspan class="agrees">same</tspan>  &#x27;Once upon a time&#x27; ... &#x27;great danger. The world was a place of great danger, and the&#x27;</text>
+<text y="149">  <tspan class="agrees">same</tspan>  &#x27;import numpy as np\n&#x27; ... &#x27;given numpy data type.\n\nReturns the numpy array of the given&#x27;</text>
+<text y="167">  <tspan class="agrees">same</tspan>  &#x27;In 1969, the first person to walk on&#x27; ... &#x27;walk on the moon was the first person to walk on the moon.\n\n&#x27;</text>
+<text y="185">  <tspan class="agrees">same</tspan>  &#x27;La capital de Francia es&#x27; ... &#x27; la porte de la porte de la porte de la porte de la porte de&#x27;</text>
+<text class="left-out" y="203">[85 lines left out]</text>
+</g>
+<g class="scene2">
+<text class="said" y="33">Each number is the largest difference anywhere, divided by the typical size of what&#x27;s compared.</text>
+<text class="command" y="59">$ python tests/against_pytorch.py --gpt2</text>
+<text class="left-out" y="77">[185 lines left out]</text>
+<text y="95">the published GPT-2, 512 tokens of English, 64-bit</text>
+<text y="113">  <tspan class="agrees">same</tspan>   0.0e+00  the embeddings</text>
+<text y="131">  <tspan class="agrees">same</tspan>   6.3e-14  after layer 1 of 12</text>
+<text class="left-out" y="149">[10 lines left out]</text>
+<text y="167">  <tspan class="agrees">same</tspan>   2.4e-13  after layer 12 of 12</text>
+<text y="185">  <tspan class="agrees">same</tspan>   6.0e-14  queries, keys and values, every layer</text>
+<text y="203">  <tspan class="agrees">same</tspan>   5.7e-13  after the final norm</text>
+<text y="221">  <tspan class="agrees">same</tspan>   1.6e-12  attention weights, every layer</text>
+<text y="239">  <tspan class="agrees">same</tspan>   4.2e-14  logits</text>
+<text y="257">  <tspan class="agrees">same</tspan>   5.6e-16  loss</text>
+<text y="275">  <tspan class="agrees">same</tspan>   5.2e-11  gradients of all 124,439,808 weights, most in the token embedding</text>
+<text y="293">  <tspan class="agrees">same</tspan>   1.1e-12  logits through the KV cache</text>
+<text class="left-out" y="311">[63 lines left out]</text>
+<text class="agrees" y="329">everything agrees</text>
+</g>
+</svg>

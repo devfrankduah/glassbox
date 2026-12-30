@@ -1,0 +1,270 @@
+PyTorch 2.16.0+cpu, transformers 5.27.1, NumPy 2.6.0
+GPT-2, five sets of random weights, 64-bit
+  same   0.0e+00  the embeddings
+  same   3.2e-15  after layer 1 of 3
+  same   3.1e-15  after layer 2 of 3
+  same   3.0e-15  after layer 3 of 3
+  same   3.1e-15  queries, keys and values, every layer
+  same   3.8e-15  after the final norm
+  same   6.8e-15  attention weights, every layer
+  same   2.6e-15  logits
+  same   1.8e-16  loss
+  same   2.8e-13  gradients of all 90,912 weights, most in layer 3's query weights
+  same   3.6e-15  logits through the KV cache
+Llama, a key and value head for each query head, five sets of random weights, 64-bit
+  same   0.0e+00  the embeddings
+  same   6.2e-15  after layer 1 of 3
+  same   6.2e-15  after layer 2 of 3
+  same   5.1e-15  after layer 3 of 3
+  same   1.2e-14  after the final norm
+  same   7.5e-15  attention weights, every layer
+  same   7.0e-15  logits
+  same   1.9e-16  loss
+  same   3.8e-14  gradients of all 88,128 weights, most in layer 1's Wu
+  same   7.8e-15  logits through the KV cache
+Llama, two that share, five sets of random weights, 64-bit
+  same   0.0e+00  the embeddings
+  same   4.7e-15  after layer 1 of 3
+  same   4.3e-15  after layer 2 of 3
+  same   5.1e-15  after layer 3 of 3
+  same   7.0e-15  after the final norm
+  same   5.3e-15  attention weights, every layer
+  same   5.7e-15  logits
+  same   1.8e-16  loss
+  same   2.7e-14  gradients of all 81,216 weights, most in layer 1's Wd
+  same   7.7e-15  logits through the KV cache
+Llama, one for all, five sets of random weights, 64-bit
+  same   0.0e+00  the embeddings
+  same   3.9e-15  after layer 1 of 3
+  same   7.5e-15  after layer 2 of 3
+  same   6.2e-15  after layer 3 of 3
+  same   1.0e-14  after the final norm
+  same   6.1e-15  attention weights, every layer
+  same   5.7e-15  logits
+  same   1.9e-16  loss
+  same   4.1e-14  gradients of all 77,760 weights, most in layer 2's Wg
+  same   7.9e-15  logits through the KV cache
+downloading GPT-2's weights, 548 MB, once
+the published GPT-2, writing 100 tokens after each prompt, 32-bit
+  same  'The three laws of robotics are' ... 'le to move in a straight line.\n\n3. The robot must be able to'
+  same  'Once upon a time' ... 'great danger. The world was a place of great danger, and the'
+  same  'import numpy as np\n' ... 'given numpy data type.\n\nReturns the numpy array of the given'
+  same  'In 1969, the first person to walk on' ... 'walk on the moon was the first person to walk on the moon.\n\n'
+  same  'La capital de Francia es' ... ' la porte de la porte de la porte de la porte de la porte de'
+the published GPT-2, 1,024 tokens of English, 32-bit
+         0.0e+00  the embeddings
+         1.2e-05  after layer 1 of 12
+         5.6e-05  after layer 2 of 12
+         1.3e-04  after layer 3 of 12
+         1.3e-04  after layer 4 of 12
+         1.2e-04  after layer 5 of 12
+         1.1e-04  after layer 6 of 12
+         1.0e-04  after layer 7 of 12
+         9.7e-05  after layer 8 of 12
+         8.8e-05  after layer 9 of 12
+         7.7e-05  after layer 10 of 12
+         5.8e-05  after layer 11 of 12
+         1.8e-04  after layer 12 of 12
+         4.6e-05  queries, keys and values, every layer
+         3.9e-04  after the final norm
+         8.7e-04  attention weights, every layer
+         2.3e-05  logits
+         2.6e-06  loss
+         4.3e-01  gradients of all 124,439,808 weights, most in layer 11's feed-forward's second weights
+         8.9e-04  logits through the KV cache
+the published GPT-2, 1,024 tokens of code, 32-bit
+         0.0e+00  the embeddings
+         2.9e-05  after layer 1 of 12
+         2.8e-05  after layer 2 of 12
+         1.3e-04  after layer 3 of 12
+         1.2e-04  after layer 4 of 12
+         5.9e-05  after layer 5 of 12
+         5.5e-05  after layer 6 of 12
+         5.2e-05  after layer 7 of 12
+         4.8e-05  after layer 8 of 12
+         4.4e-05  after layer 9 of 12
+         3.9e-05  after layer 10 of 12
+         8.7e-05  after layer 11 of 12
+         2.0e-03  after layer 12 of 12
+         1.3e-04  queries, keys and values, every layer
+         4.8e-03  after the final norm
+         4.8e-03  attention weights, every layer
+         2.7e-04  logits
+         1.6e-06  loss
+         3.8e-01  gradients of all 124,439,808 weights, most in layer 11's feed-forward's second weights
+         3.4e-04  logits through the KV cache
+the published GPT-2, 1,024 tokens of other languages, 32-bit
+         0.0e+00  the embeddings
+         9.8e-06  after layer 1 of 12
+         8.0e-06  after layer 2 of 12
+         6.5e-05  after layer 3 of 12
+         6.1e-05  after layer 4 of 12
+         5.7e-05  after layer 5 of 12
+         5.3e-05  after layer 6 of 12
+         5.0e-05  after layer 7 of 12
+         4.3e-05  after layer 8 of 12
+         4.0e-05  after layer 9 of 12
+         3.4e-05  after layer 10 of 12
+         2.4e-05  after layer 11 of 12
+         3.4e-04  after layer 12 of 12
+         2.2e-05  queries, keys and values, every layer
+         4.8e-04  after the final norm
+         6.5e-04  attention weights, every layer
+         2.3e-05  logits
+         8.0e-06  loss
+         1.3e+00  gradients of all 124,439,808 weights, most in layer 6's query weights
+         1.3e-03  logits through the KV cache
+the published GPT-2, 512 tokens of English, 32-bit
+         0.0e+00  the embeddings
+         1.1e-05  after layer 1 of 12
+         5.4e-05  after layer 2 of 12
+         1.1e-04  after layer 3 of 12
+         9.8e-05  after layer 4 of 12
+         9.3e-05  after layer 5 of 12
+         8.8e-05  after layer 6 of 12
+         8.5e-05  after layer 7 of 12
+         8.0e-05  after layer 8 of 12
+         7.5e-05  after layer 9 of 12
+         6.7e-05  after layer 10 of 12
+         5.4e-05  after layer 11 of 12
+         1.7e-04  after layer 12 of 12
+         1.5e-05  queries, keys and values, every layer
+         1.1e-04  after the final norm
+         4.1e-04  attention weights, every layer
+         8.5e-06  logits
+         2.4e-06  loss
+         2.8e-01  gradients of all 124,439,808 weights, most in layer 11's feed-forward's second weights
+         1.4e-04  logits through the KV cache
+the published GPT-2, 512 tokens of code, 32-bit
+         0.0e+00  the embeddings
+         2.9e-05  after layer 1 of 12
+         2.7e-05  after layer 2 of 12
+         1.1e-04  after layer 3 of 12
+         9.9e-05  after layer 4 of 12
+         4.7e-05  after layer 5 of 12
+         4.4e-05  after layer 6 of 12
+         4.3e-05  after layer 7 of 12
+         4.0e-05  after layer 8 of 12
+         3.8e-05  after layer 9 of 12
+         3.4e-05  after layer 10 of 12
+         6.9e-05  after layer 11 of 12
+         1.7e-03  after layer 12 of 12
+         1.2e-04  queries, keys and values, every layer
+         4.3e-03  after the final norm
+         2.7e-03  attention weights, every layer
+         2.7e-04  logits
+         1.2e-06  loss
+         6.0e-01  gradients of all 124,439,808 weights, most in layer 2's feed-forward's second weights
+         3.4e-04  logits through the KV cache
+the published GPT-2, 512 tokens of other languages, 32-bit
+         0.0e+00  the embeddings
+         7.8e-06  after layer 1 of 12
+         7.7e-06  after layer 2 of 12
+         5.1e-05  after layer 3 of 12
+         4.8e-05  after layer 4 of 12
+         4.5e-05  after layer 5 of 12
+         4.3e-05  after layer 6 of 12
+         4.1e-05  after layer 7 of 12
+         3.7e-05  after layer 8 of 12
+         3.5e-05  after layer 9 of 12
+         3.1e-05  after layer 10 of 12
+         2.3e-05  after layer 11 of 12
+         2.3e-04  after layer 12 of 12
+         2.2e-05  queries, keys and values, every layer
+         3.4e-04  after the final norm
+         4.1e-04  attention weights, every layer
+         1.7e-05  logits
+         5.5e-06  loss
+         1.0e+00  gradients of all 124,439,808 weights, most in layer 5's query weights
+         1.3e-03  logits through the KV cache
+the published GPT-2, writing 100 tokens after each prompt, 64-bit
+  same  'The three laws of robotics are' ... 'le to move in a straight line.\n\n3. The robot must be able to'
+  same  'Once upon a time' ... 'great danger. The world was a place of great danger, and the'
+  same  'import numpy as np\n' ... 'given numpy data type.\n\nReturns the numpy array of the given'
+  same  'In 1969, the first person to walk on' ... 'walk on the moon was the first person to walk on the moon.\n\n'
+  same  'La capital de Francia es' ... ' la porte de la porte de la porte de la porte de la porte de'
+the published GPT-2, 512 tokens of English, 64-bit
+  same   0.0e+00  the embeddings
+  same   6.3e-14  after layer 1 of 12
+  same   3.0e-13  after layer 2 of 12
+  same   9.8e-13  after layer 3 of 12
+  same   9.2e-13  after layer 4 of 12
+  same   8.6e-13  after layer 5 of 12
+  same   7.4e-13  after layer 6 of 12
+  same   7.1e-13  after layer 7 of 12
+  same   6.7e-13  after layer 8 of 12
+  same   6.3e-13  after layer 9 of 12
+  same   5.6e-13  after layer 10 of 12
+  same   4.5e-13  after layer 11 of 12
+  same   2.4e-13  after layer 12 of 12
+  same   6.0e-14  queries, keys and values, every layer
+  same   5.7e-13  after the final norm
+  same   1.6e-12  attention weights, every layer
+  same   4.2e-14  logits
+  same   5.6e-16  loss
+  same   5.2e-11  gradients of all 124,439,808 weights, most in the token embedding
+  same   1.1e-12  logits through the KV cache
+512 tokens of English, between 32 and 64 bits: glassbox moves, PyTorch moves, apart in 32 bits
+         9.1e-06   1.2e-05   8.5e-06  the logits
+         8.8e-03   3.4e-02   2.5e-02  the token embedding
+         7.0e-04   1.0e-02   1.0e-02  the position embedding
+         1.4e-04   1.2e-03   1.3e-03  the final norm's scale
+         4.0e-05   6.5e-04   6.6e-04  the final norm's shift
+         2.4e-03   4.0e-02   4.2e-02  first norm's scale
+         8.3e-04   2.0e-02   2.0e-02  first norm's shift
+         4.1e-03   5.9e-02   6.3e-02  second norm's scale
+         7.0e-04   1.0e-02   1.1e-02  second norm's shift
+         9.2e-03   2.3e-01   2.4e-01  query weights
+         6.1e-03   1.5e-01   1.6e-01  key weights
+         4.6e-03   9.3e-02   9.8e-02  value weights
+         9.3e-04   2.3e-02   2.4e-02  query, key and value biases
+         4.6e-03   6.9e-02   7.4e-02  attention output's weights
+         4.8e-04   7.3e-03   7.7e-03  attention output's biases
+         5.9e-03   1.5e-01   1.6e-01  feed-forward's first weights
+         9.5e-04   2.3e-02   2.4e-02  feed-forward's first biases
+         1.0e-02   2.7e-01   2.8e-01  feed-forward's second weights
+         8.9e-04   2.1e-02   2.2e-02  feed-forward's second biases
+the published GPT-2, 512 tokens of code, 64-bit
+  same   0.0e+00  the embeddings
+  same   8.5e-14  after layer 1 of 12
+  same   1.2e-12  after layer 2 of 12
+  same   3.9e-13  after layer 3 of 12
+  same   3.7e-13  after layer 4 of 12
+  same   3.3e-13  after layer 5 of 12
+  same   3.3e-13  after layer 6 of 12
+  same   3.2e-13  after layer 7 of 12
+  same   3.0e-13  after layer 8 of 12
+  same   3.5e-13  after layer 9 of 12
+  same   3.2e-13  after layer 10 of 12
+  same   2.5e-13  after layer 11 of 12
+  same   1.1e-12  after layer 12 of 12
+  same   1.4e-13  queries, keys and values, every layer
+  same   2.7e-12  after the final norm
+  same   1.7e-12  attention weights, every layer
+  same   1.7e-13  logits
+  same   7.8e-16  loss
+  same   1.1e-10  gradients of all 124,439,808 weights, most in layer 2's feed-forward's second weights
+  same   3.3e-13  logits through the KV cache
+the published GPT-2, 512 tokens of other languages, 64-bit
+  same   0.0e+00  the embeddings
+  same   5.8e-14  after layer 1 of 12
+  same   4.6e-13  after layer 2 of 12
+  same   4.8e-13  after layer 3 of 12
+  same   5.4e-13  after layer 4 of 12
+  same   5.1e-13  after layer 5 of 12
+  same   4.8e-13  after layer 6 of 12
+  same   4.5e-13  after layer 7 of 12
+  same   4.2e-13  after layer 8 of 12
+  same   4.6e-13  after layer 9 of 12
+  same   4.0e-13  after layer 10 of 12
+  same   3.1e-13  after layer 11 of 12
+  same   8.1e-13  after layer 12 of 12
+  same   5.0e-14  queries, keys and values, every layer
+  same   1.1e-12  after the final norm
+  same   8.1e-13  attention weights, every layer
+  same   5.5e-14  logits
+  same   4.9e-15  loss
+  same   1.1e-09  gradients of all 124,439,808 weights, most in layer 8's query weights
+  same   2.9e-12  logits through the KV cache
+most memory used: 9.1 GB
+everything agrees

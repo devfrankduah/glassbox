@@ -112,7 +112,9 @@ ended up with the same 100 tokens, in 32 and in 64 bits.
 
 This part needs the download and about 9 GB of memory, so CI leaves it out. A
 [workflow of its own](https://github.com/devfrankduah/glassbox/actions/workflows/gpt2.yml) runs it on
-GitHub when someone starts it. Open a run to see what it printed. To repeat it on your own machine:
+GitHub when someone starts it. [gpt2-run](gpt2-run) is what one of those runs printed, and the README's
+recording is drawn from it. That was another machine, so its numbers aren't exactly the ones above. To
+repeat it on yours:
 
 ```bash
 pip install torch transformers
