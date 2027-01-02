@@ -66,7 +66,8 @@ largest difference anywhere, divided by the typical size of the numbers compared
 output, and for GPT-2 the queries, keys and values. A 64-bit number is only good to about 1e-16, and a few hundred
 steps of rounding give differences like these. A wrong formula would give one near 1. The limit is 1e-9.
 
-CI runs this on every pull request, and these numbers are from a run on 2026-12-28 with PyTorch 2.16.0,
+CI runs this on every pull request that changes more than the docs, and these numbers are from a run on
+2026-12-28 with PyTorch 2.16.0,
 transformers 5.27.1 and NumPy 2.6.0. Both programs always use 32-bit numbers for some of
 Llama's steps, whatever the rest uses. For this test they're made to use 64 bits throughout. Before that,
 rounding alone put one gradient 1.5e-5 apart.
