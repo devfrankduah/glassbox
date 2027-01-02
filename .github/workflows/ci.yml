@@ -12,12 +12,20 @@ on:
   push:
     branches: [ main ]
   pull_request:
+    types: [ opened, synchronize, reopened, ready_for_review ]
   # Lets CI be re-run on demand, so a months-old green result can be
   # re-confirmed without pushing an empty commit.
   workflow_dispatch:
 
+# A new push to a pull request stops the run of the older one. Nothing stops a run on
+# main or one started by hand: each has a group of its own.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   tests:
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -45,6 +53,7 @@ jobs:
 
   pytorch:
     # Compares every layer, gradient and KV cache with Hugging Face's GPT-2 and Llama.
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -58,6 +67,7 @@ jobs:
 
   readme:
     # Ubuntu's own Python and nothing else installed, like a newcomer's machine.
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     container: ubuntu:24.04
     timeout-minutes: 15
@@ -76,6 +86,7 @@ jobs:
 
   readme-windows:
     # The same commands with the README's changes for Windows, in Command Prompt.
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: windows-latest
     timeout-minutes: 15
     steps:
@@ -87,6 +98,7 @@ jobs:
   notebook:
     # Runs the Colab notebook top to bottom. This is plain Jupyter, not Colab
     # itself, with /content made by hand and the clone taken from this checkout.
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
