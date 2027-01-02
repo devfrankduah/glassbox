@@ -19,6 +19,7 @@ on:
 jobs:
   tests:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     strategy:
       fail-fast: false        # one Python version failing must not hide the others
       matrix:
